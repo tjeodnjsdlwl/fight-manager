@@ -24,7 +24,7 @@ const saveView = () => `${cloudView()}<p class="sub">${noSave() ? "이 기기에
 let loadG = null;
 const loadDone = () => { G = faceFix(bossFix(koFix(staffFix(buzzFix(loadG))))); loadG = null; mine(G).forEach(f => fitOffers(G, f)); done(false); toast("불러왔어요"); };
 async function loadText(t) {
-  const c = cloudOn && t && codeIn(t); if (c) return cloudOpen(c); if (!t || !t.trim()) { toast("복사한 저장 글자가 없어요"); return; }
+  const c = cloudOn && t && codeIn(t); if (c) { toast("불러오는 중이에요"); return cloudOpen(c, 1); } if (!t || !t.trim()) { toast("복사한 저장 글자가 없어요"); return; }
   toast("불러오는 중이에요"); try { loadG = await saveOpen(t); } catch (e) { toast("저장 글자가 맞지 않아요. 글자 전체를 다시 복사해 주세요."); return; }
   const now = G && G.gym ? G : load(); if (!now) { loadDone(); return; }
   toast(""); modal(`<h2>${esc(loadG.gym)}, ${dateStr(loadG.week)}</h2><p>이 저장을 불러올까요? 지금 이 기기에 있는 ${esc(now.gym)}, ${dateStr(now.week)} 기록은 지워져요.</p><div class="act"><button class="go" data-act="loadok">불러오기</button><button data-act="close">그만두기</button></div>`);
@@ -41,7 +41,7 @@ Object.assign(ACT, {
   loadopen() { modal(`<h2>하던 게임 불러오기</h2><p>하던 게임의 체육관 화면에서 「저장 글자 복사」를 누른 다음, 여기서 「복사한 글자로 불러오기」를 눌러 주세요. 저장은 기기와 주소마다 따로라 한 번 옮겨야 해요.${cloudOn ? " 「이어 하기 링크」를 복사했어도 똑같이 누르면 돼요." : ""}</p>${loadBox()}<div class="act"><button data-act="close">닫기</button></div>`); },
   loadclip() {
     const no = () => { toast("아래 칸을 길게 눌러 붙여 넣어 주세요."); const e = $("#paste"); e && e.focus(); };
-    try { navigator.clipboard.readText().then(loadText, no); } catch (e) { no(); }
+    try { navigator.clipboard.readText().then(t => t.trim() ? loadText(t) : no(), no); } catch (e) { no(); }
   },
   loadfile() {
     const i = document.createElement("input"); i.type = "file"; i.accept = ".txt,text/plain"; i.hidden = true; document.body.append(i);
@@ -50,4 +50,5 @@ Object.assign(ACT, {
   loadok() { if (loadG) loadDone(); }
 });
 /* 긴 글자를 칸에 그리면 휴대폰이 멈추므로, 붙여 넣는 순간 바로 읽는다 */
-document.addEventListener("paste", e => { if (e.target.id !== "paste") return; const t = e.clipboardData && e.clipboardData.getData("text/plain"); if (t) { e.preventDefault(); loadText(t); } });
+document.addEventListener("paste", e => { if (e.target.id !== "paste") return; /* 아이폰은 주소를 글자가 아니라 주소 꼴로만 줄 때가 있다 */ const c = e.clipboardData, t = c && (c.getData("text/plain") || c.getData("text/uri-list") || c.getData("URL")); if (t) { e.preventDefault(); loadText(t); } });
+document.addEventListener("input", e => { if (e.target.id !== "paste") return; const t = e.target.value; if (codeIn(t) || t.length > 1000) { e.target.value = ""; loadText(t); } });
