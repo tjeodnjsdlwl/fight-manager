@@ -36,3 +36,11 @@
 .nw{white-space:nowrap}
 /* 낱말 하나만 다음 줄로 떨어지지 않게 */
 body{text-wrap:pretty}
+/* 상대 부상 보고서 */
+.hu{margin-bottom:20px}.hu-who{font-size:17px;font-weight:700;margin-bottom:8px}.hu-who .sub{font-weight:500}
+.hu-n{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 12px}.hu-n.four{grid-template-columns:repeat(4,minmax(0,1fr))}.hu-n p{background:var(--soft);border-radius:8px;padding:10px 8px;text-align:center}.hu-n b{display:block;font-size:20px;line-height:1.3}.hu-n small{display:block;font-size:14px;line-height:1.35;color:var(--sub);word-break:keep-all;text-wrap:balance}.hu-n .r b{color:var(--bad)}
+.hu-b{display:grid;gap:12px}.hu-b .bl-two canvas{height:260px}.hu .bl-marks{margin:0}.hu .bl-marks li.r::before{background:var(--red);border-color:var(--red);color:#fff}.hu-t{display:flex;justify-content:space-between;align-items:center;gap:10px}.hu-t .tag{flex:none}.hu .bar{margin:6px 0}
+.hu-end{background:var(--ink);color:#fff;border-radius:8px;padding:12px 14px;margin-top:12px;text-wrap:pretty}
+.hu-row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}.hu-row p{text-wrap:pretty}
+.hu-old{padding:10px 0;border-bottom:1px solid var(--line)}.hu-old p{display:flex;justify-content:space-between;gap:12px}.hu-old small{display:block;font-size:14px;color:var(--sub);text-wrap:pretty}
+@media(min-width:901px){.hu-b{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}.hu-b>:only-child{grid-column:1/-1}}

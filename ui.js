@@ -36,7 +36,7 @@ function titleView() {
   return `<div class="title"><div class="stage"><canvas id="cv-title" aria-label="두 선수가 케이지에서 싸우는 장면"></canvas><div><h1>격투 매니저</h1><p>선수 한 명으로 시작해 챔피언을 만드는 체육관 이야기</p></div></div>
  <div class="in">${old && !showNew ? `<div class="row" style="margin-bottom:26px"><button class="go" data-act="continue">이어 하기: ${esc(old.gym)}, ${dateStr(old.week)}</button><button data-act="shownew">새로 시작</button><button data-act="loadopen">저장 불러오기</button></div>` : `
  <div class="row" style="margin-bottom:18px"><button data-act="loadopen">하던 게임 불러오기</button></div>
- <h2>체육관 문을 연 첫날, 세 명이 찾아왔습니다</h2><p class="sub">한 명만 받을 수 있어요. 못 받은 선수는 나중에 상대로 만날 수 있어요.</p>
+ ${lifeHead()}<h2>체육관 문을 연 첫날, 세 명이 찾아왔습니다</h2><p class="sub">한 명만 받을 수 있어요. 못 받은 선수는 나중에 상대로 만날 수 있어요.</p>
  <div class="heads" role="group" aria-label="후보 고르기">${c.map((f, i) => `<button data-act="cand" data-v="${i}" aria-pressed="${!draft && pickC === i}">${face({ ...f, mine: true })}<b>${esc(f.name)}</b><small>${f.style}</small><small>오버롤 ${ovS(f)}</small></button>`).join("")}</div>
  <div class="cands" ${draft ? "data-draft" : ""}>${c.map((f, i) => `<div class="cand" data-on="${pickC === i}"><div class="row">${face({ ...f, mine: true }, 1)}<div class="grow"><h3 style="font-size:18px">${esc(f.name)}</h3><p class="sub">${f.age}세, ${f.town} 출신</p><span class="tag r">${f.style}</span></div>${ovB(f, 1)}</div>
   <div>${f.sp ? `<label for="sp${i}">특기 기술 (18로 시작)</label><select id="sp${i}" data-chg="sp" data-i="${i}">${Object.keys(SPECIALTY).filter(k => SPECIALTY[k][0] === SPECIALTY[f.sp[0]][0]).map(k => `<option ${k === f.sp[0] ? "selected" : ""}>${k}</option>`).join("")}</select><p class="sub" style="margin-top:6px">${SPECIALTY[f.sp[0]][1]}</p>` : kv("가장 센 곳", bestOf(f))}
@@ -126,7 +126,7 @@ const VIEW = {
     <section><h2>한 주 돈 흐름</h2>${Object.entries(w).map(([k, v]) => kv(k, (v > 0 ? "+" : "") + won(v), v < 0 ? "dn" : "up")).join("")}${kv("합계", (flow() > 0 ? "+" : "") + won(flow()), flow() < 0 ? "dn" : "up")}${G.loan ? kv("남은 빚", won(G.loan), "dn") : ""}
     ${H > 2 ? `<svg viewBox="0 20 600 134" role="img" aria-label="지난 ${H}주 가진 돈" style="margin-top:18px;width:100%"><path d="M0 150H600" stroke="#17171a" stroke-width="2"/><path d="M0 150${I.map((v, i) => `L${i * 600 / (H - 1)} ${150 - Math.max(0, v) / mx * 120}`).join("")}L600 150Z" fill="#f3c9cc"/><path d="M${I.map((v, i) => `${i * 600 / (H - 1)} ${150 - Math.max(0, v) / mx * 120}`).join("L")}" fill="none" stroke="#c8202c" stroke-width="4"/></svg><p class="sub">지난 ${H}주 가진 돈, 가장 많을 때 ${won(mx)}</p>` : ""}</section></div>
     <div><section><h2>감독 기록</h2>${kv("통산", `${G.total.w}승 ${G.total.l}패${G.total.d ? ` ${G.total.d}무` : ""}`)}${kv("대회 밤 상", G.total.awards + "개")}${mine(G).filter(f => isChamp(G, f)).map(f => kv("벨트", `${wcName(f)} ${nameB(f)}`)).join("")}</section>${shelf()}
-    ${G.hall.length ? `<section><h2>은퇴한 제자</h2>${G.hall.map(h => kv(`${nameB(F(G, h.f), h.n, ",")} ${h.y}년차 은퇴`, `${h.w}승 ${h.l}패, 최고 ${h.best}`)).join("")}</section>` : ""}
+    ${lifeList()}${G.hall.length ? `<section><h2>은퇴한 제자</h2>${G.hall.map(h => kv(`${nameB(F(G, h.f), h.n, ",")} ${h.y}년차 은퇴`, `${h.w}승 ${h.l}패, 최고 ${h.best}`)).join("")}</section>` : ""}
     <section><h2>소리</h2><p class="sub" style="margin-bottom:10px">타격음, 공, 관중, 등장 음악이 나와요.</p>${sndSeg()}</section><section><h2>저장</h2>${saveView()}</section><p class="sub" lang="en" style="margin-top:20px">The data used in this project was obtained from mocap.cs.cmu.edu.</p></div></div>`;
   }
 };
@@ -166,7 +166,7 @@ function askNext() {
   else if (ASKS[a.k] && !ASKS[a.k](a, f)) { G.ask.shift(); return askNext(); }
   return true;
 }
-const gameOver = () => modal(`<h2>${esc(G.gym)} 문을 닫습니다</h2><p>${dateStr(G.week)}까지 ${G.total.w}승 ${G.total.l}패. 다시 시작하면 다른 후보들이 찾아와요.</p><div class="act"><button class="go" data-act="reset">새 체육관 열기</button></div>`);
+const gameOver = () => modal(`<h2>${esc(G.gym)} 문을 닫습니다</h2><p>${dateStr(G.week)}까지 ${G.total.w}승 ${G.total.l}패. 어떻게 다시 시작할까요?</p>${lifePick()}`);
 
 /* 그리기 */
 function mount() { shots(); if (document.querySelector("[data-act=copy]")) savePack(); document.querySelectorAll("canvas[data-stage]").forEach(c => { if (c._s) return; const [a, b] = c.dataset.stage.split(",").map(n => F(G, +n)); c._s = new Stage(c, a, b); if (c.dataset.near) c._s.place([[-.34, 0], [.34, 0]], 0); else c._s.rp = fpIdle(c._s); stages.push(c); }); figMount(); blMount(); kbPaint(); const t = $("#cv-title"); if (t && !t._s) { t._s = new Stage(t, G.cand[0], G.cand[1]); t._s.demo = 1; t._s.rp = new Replay(t._s, demoActs.map(([s, who, c, on]) => ({ s, who, c, on, f: .7 })), fpStay(t._s, 20.6)); stages.push(t); } }
@@ -177,7 +177,7 @@ const done = (keep = true) => { save(); if (G.over) { render(); gameOver(); retu
 
 Object.assign(ACT, {
   tab(v) { goTab(v); render(); }, campgo(v) { cur = +v; goTab("camp"); render(); }, who(v) { cur = +v; render(1); }, open(v, e) { const f = F(G, +v); if (f.mine) { cur = f.id; goTab("info"); close(); render(); } else profile(f, e); }, close,
-  continue() { G = faceFix(bossFix(koFix(staffFix(buzzFix(load()))))); mine(G).forEach(f => fitOffers(G, f)); render(); if (G.over) gameOver(); else askNext(); }, shownew() { showNew = true; render(1); }, reroll() { G = faceFix(newGame(Math.random() * 1e9)); pickC = 0; render(1); },
+  continue() { G = faceFix(bossFix(koFix(staffFix(buzzFix(load()))))); mine(G).forEach(f => fitOffers(G, f)); render(); if (G.over) gameOver(); else askNext(); }, shownew() { showNew = true; render(1); }, reroll() { if (G.past) newCands(G); else G = newGame(Math.random() * 1e9); faceFix(G); pickC = 0; render(1); },
   cand(v) { pickC = +v; draft = null; render(1); }, candinfo(v) { const f = G.cand[+v]; modal(`<h2>${esc(f.name)}</h2><p class="sub" style="margin-bottom:14px">${typeOf(f)}. 능력치 총합은 세 명 모두 411 안팎으로 같아요.</p>${attrs(f)}<div class="act"><button data-act="close">닫기</button></div>`, 1); },
   make() { draft = draft ? null : { name: "", st: "오소독스", sp: "", at: Object.fromEntries(ATTRS.map(k => [k, 9])), ...buildNew(1) }; render(1); }, dplus(v, e) { draft.at[e.dataset.k]++; render(1); }, dminus(v, e) { draft.at[e.dataset.k]--; render(1); },
   begin() {
@@ -202,7 +202,7 @@ Object.assign(ACT, {
   loan() { G.ask.shift(); takeLoan(G); done(); }, retire(v) { const a = G.ask.shift(), f = F(G, a.f); if (+v) { retire(G, f); news(G, `${j(f.name, "이/가")} 글러브를 벗었습니다. ${rec(f)}`, "은퇴", f.id); } else f.trust = clamp(f.trust + 5, 0, 100); done(); },
   grow() { G.money -= GYM[G.lv + 1].cost; G.lv++; news(G, `${G.gym}, ${j(GYM[G.lv].n, "으로/로")} 이사했습니다. 선수 자리가 ${GYM[G.lv].slot}명이 되었습니다.`, "체육관"); done(); },
   rename(v) { const f = F(G, +v); modal(`<h2>이름 바꾸기</h2><label for="rn" style="margin-top:12px">새 이름</label><input id="rn" maxlength="12" value="${esc(f.name)}"><div class="act"><button class="go" data-act="renameok" data-v="${v}">바꾸기</button><button data-act="close">그만두기</button></div>`); }, renameok(v) { const n = $("#rn").value.trim(); if (n) F(G, +v).name = n; done(); },
-  newgame() { modal(`<h2>처음부터 다시 할까요?</h2><p>${esc(G.gym)}의 기록이 지워져요. 남기고 싶으면 저장 글자를 먼저 복사하세요.</p><div class="act"><button class="go" data-act="reset">지우고 새로 시작</button><button data-act="close">그만두기</button></div>`); },
+  newgame() { modal(`<h2>처음부터 다시 할까요?</h2><p>${esc(j(G.gym, "을/를"))} 닫고 다시 시작해요. 지금 체육관을 남기고 싶으면 저장 글자를 먼저 복사하세요.</p>${lifePick()}<div class="act"><button data-act="close">그만두기</button></div>`); },
   reset() { try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + "-at"); savedAt = 0; } catch (e) { } G = faceFix(newGame(Math.random() * 1e9)); pickC = 0; gymName = ""; showNew = true; wcv = null; repN = 0; close(); render(); }
 });
 Object.assign(CHG, {

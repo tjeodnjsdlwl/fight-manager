@@ -112,12 +112,16 @@ function rosterIn(G) {
   M.forEach(({ f, L }) => { L.forEach(h => pastHow(f, h.r, h.how)); f.hist = L.slice(-3); if (L.length > 3) pastPut(f, L.slice(0, -3)); });
   G.nid = R.f.length + 1; G.pastv = 1; G.champs = [...R.belt[0]]; G.wch = [...R.belt[1]];
 }
+const newBase = seed => ({ v: 1, seed: seed | 0, nid: 1, week: 1, gym: "", money: 600, fame: 0, lv: 0, fs: [], news: [], ask: [], offers: [], books: [], champ: 0, loan: 0, loaned: false, over: false, hall: [], total: { w: 0, l: 0, d: 0, awards: 0 }, income: [], cand: [], spon: [], sns: [] });
 function newGame(seed) {
-  const G = { v: 1, seed: seed | 0, nid: 1, week: 1, gym: "", money: 600, fame: 0, lv: 0, fs: [], news: [], ask: [], offers: [], books: [], champ: 0, loan: 0, loaned: false, over: false, hall: [], total: { w: 0, l: 0, d: 0, awards: 0 }, income: [], cand: [], spon: [], sns: [] };
+  const G = newBase(seed);
   if (typeof ROSTER !== "undefined") rosterIn(G);
   else for (let i = 0; i < 26; i++) G.fs.push(seedRecord(G, makeFighter(G, { ...local(G) }), 4));
   if (typeof ROSTER === "undefined") for (let i = 0; i < 24; i++) { const s = 372 + i * 4.2 + ri(G, -8, 8); G.fs.push(seedRecord(G, makeFighter(G, { sum: s, org: 1, elo: 1120 + i * 13 + ri(G, -8, 8), age: ri(G, 23, 34), foreign: .3 }), 14)); }
-  worldFix(G); const cw = ri(G, 0, WC.length - 1); /* 후보 셋은 같은 체급이라 나중에 서로 만날 수 있다 */
+  worldFix(G); return newCands(G);
+}
+function newCands(G) {
+  const cw = ri(G, 0, WC.length - 1); /* 후보 셋은 같은 체급이라 나중에 서로 만날 수 있다 */
   /* 후보 3명: 유형이 모두 다르고 한 명은 외골수 */
   const kinds = [pick(G, ["외골수 타격가", "외골수 그래플러"]), ...["그래플러", "타격가", "올라운더"].sort(() => rnd(G) - .5).slice(0, 2)].sort(() => rnd(G) - .5);
   G.cand = kinds.map(style => makeFighter(G, { style, sum: 351, spread: 8, age: ri(G, 19, 24), pot: ri(G, 11, 17), foreign: 0, know: 100, wc: cw }));
@@ -131,11 +135,11 @@ const rankOf = (G, f) => { if (!f.org) return 99; if (isChamp(G, f)) return 0; c
 const rankStr = (G, f) => { const r = rankOf(G, f); return r === 0 ? (f.org === 2 ? "세계 챔피언" : "챔피언") : r <= 15 ? (f.org === 2 ? "세계 " : "") + r + "위" : ORG[f.org]; };
 
 function start(G, idx, gymName, custom) {
-  const f = custom || G.cand[idx]; G.gym = gymName || "우리 체육관";
+  const f = custom || G.cand[idx]; G.gym = gymName || "우리 체육관"; const miss = G.cand.filter((c, i) => i !== idx).map(c => c.name);
   G.cand.forEach((c, i) => { if (custom || i !== idx) { if (custom) setWc(c, wcOf(custom)); c.gym = 0; joinGym(G, c); c.know = 45; c.rival = true; c.elo = 1010; G.fs.push(c); } });
   sign(G, f, 30, 3); G.fs.push(f); G.cand = [];
   news(G, `${j(f.name, "이/가")} ${G.gym}의 첫 선수가 되었습니다.`, "계약", f.id);
-  if (!custom) { const r = G.fs.filter(c => c.rival).map(c => c.name); news(G, `못 받은 ${r.join(", ")} 선수는 다른 체육관으로 갔습니다. 언젠가 만날 수 있어요.`, "라이벌"); }
+  if (!custom) { news(G, `못 받은 ${miss.join(", ")} 선수는 다른 체육관으로 갔습니다. 언젠가 만날 수 있어요.`, "라이벌"); }
   makeOffers(G);
 }
 function sign(G, f, share, fights) {
@@ -424,7 +428,7 @@ function yearEnd(G) {
   while (national(G, w).length < (w > 2 ? 17 : 20)) { const a = G.fs.filter(f => !f.mine && !f.retired && f.org === 0 && wcOf(f) === w).sort((x, y) => y.elo - x.elo)[0]; if (!a) break; a.org = 1; a.elo = Math.max(1110, a.elo); } }
   globeYear(G); worldFix(G); kidsYear(G); goalYear(G);
   /* 은퇴한 AI 는 기록에서 이름만 쓰므로 지움 */
-  oldiesYear(G); const keep = new Set([...G.news.map(n => n.id), ...G.hall.map(h => h.f), ...G.oldies]); G.fs = G.fs.filter(f => !f.retired || f.mine || keep.has(f.id));  G.offers = G.offers.filter(o => { const b = F(G, o.b); return b && !b.retired; });
+  oldiesYear(G); const keep = new Set([...G.news.map(n => n.id), ...G.hall.map(h => h.f), ...G.oldies, ...(G.hurt || []).filter(h => h.ret || !h.end).map(h => h.f)]); G.fs = G.fs.filter(f => !f.retired || f.mine || keep.has(f.id));  G.offers = G.offers.filter(o => { const b = F(G, o.b); return b && !b.retired; });
   news(G, `새해입니다. 신인 ${made}명이 데뷔했습니다. 영입 화면에서 볼 수 있어요.`, "소식");
 }
 function retire(G, f) { G.spon = G.spon.filter(o => o.f !== f.id); f.deals = []; const bst = f.best || rankStr(G, f); vacate(G, f); f.retired = true; f.mine = false; f.end = G.week; G.hall.push({ f: f.id, n: f.name, w: f.w, l: f.l, d: f.d, ko: f.ko, sub: f.sub, best: bst, age: f.age, y: dateOf(G.week).y }); vacate(G, f); G.offers = G.offers.filter(o => o.a !== f.id); G.ask.push({ k: "bye", f: f.id }); }
@@ -441,7 +445,7 @@ function nextWeek(G) {
   G.week++; if (dateOf(G.week).w === 1) yearEnd(G); worldWeek(G); if (G.week - G.mktW >= 8) freshStaff(G);
   mine(G).forEach(f => { const r = rankOf(G, f) - (f.org === 2 ? 100 : 0); if (f.bestN === undefined || r < f.bestN) { f.bestN = r; f.best = rankStr(G, f); } if (f.left < 1 && !busy(G, f.id) && !G.ask.some(a => a.k === "deal" && a.f === f.id)) G.ask.push({ k: "deal", f: f.id }); });
   if (G.money < 0 && !G.ask.some(a => a.k === "broke")) { if (G.loaned) { G.over = true; news(G, "돈이 바닥났습니다. 체육관 문을 닫습니다.", "끝"); } else G.ask.push({ k: "broke" }); }
-  makeOffers(G); buzzWeek(G); gymWeek(G); daysWeek(G); globeWeek(G); talksWeek(G); kidsWeek(G); extraWeek(G); goalWeek(G); bossWeek(G); return true;
+  makeOffers(G); buzzWeek(G); gymWeek(G); daysWeek(G); globeWeek(G); talksWeek(G); kidsWeek(G); extraWeek(G); goalWeek(G); bossWeek(G); foeWeek(G); return true;
 }
 function takeLoan(G) { G.loaned = true; G.loan = 1200; G.money += 1000; }
 
@@ -468,7 +472,7 @@ function settle(G, b, R) {
   const again = []; f.inj.forEach((i, n) => { if (i.weeks < 1 || rnd(G) * 100 >= againP(i, i.weeks)) return; const x = makeInjury(G, f, i.part, i.g, "다 낫기 전에 경기에 나가 또 다침", i.side); x.re = Math.min(90, x.re + 15); x.af = Math.min(90, x.af + 15); x.by = o.name; if (i.eye) x.eye = i.eye; f.inj[n] = x; again.push(x); f.trust = clamp(f.trust - 5, 0, 100); G.ask.push({ k: "care", f: f.id, i: n }); });
   const s = R.S[0], hit = (part, p, sev, why, side, g) => { p += (f.weak[part] || 0) / 100; if (again.some(i => i.part === part)) return; if (inj.length < 2 && !inj.some(i => i.part === part) && rnd(G) < p) { const r = rnd(G) + sev, x = makeInjury(G, f, part, g ?? (r < .8 ? 0 : r < 1.35 ? 1 : 2), why, side); /* 덜 나은 바로 그곳은 위의 확률로만 또 다친다. 경기 중에 뼈가 나간 것만 예외 */ if (g == null && sameAt(f, x) >= 0) return; inj.push(x); } };
   const risk = (.6 + f.hid["부상 위험"] * .04) * hurtMul(f), koed = !won_ && (R.how === "KO" || R.how === "TKO");
-  s.bone.forEach(x => hit(x.part, 9, 0, BONE_WHY[x.part], x.side, x.g)); { const x = R.S[1].bone.slice().sort((a, b) => b.g - a.g)[0]; if (x) o.inj = [makeInjury(G, o, x.part, x.g, BONE_WHY[x.part], x.side)]; }
+  s.bone.forEach(x => hit(x.part, 9, 0, BONE_WHY[x.part], x.side, x.g)); const foe = foeHurt(G, f, o, R);
   if (s.head > 30 || koed) hit("머리", (koed ? .75 : (s.head - 30) / 160) * risk, koed ? .35 + refOf(R).hurt : 0); if (s.cut > 25) hit("눈가", s.cut / 90 * risk, s.cut / 160);
   if (s.leg > 30) hit("종아리", s.leg / 130 * risk, s.leg / 250, "", f.st === "사우스포" ? "오른" : "왼"); if (s.body > 30) hit("갈비", s.body / 170 * risk, s.body / 300);
   if (R.how === "서브미션" && !won_) hit(JOINT[R.by] || "어깨", JOINT[R.by] ? .4 : .1, 0);
@@ -480,7 +484,7 @@ function settle(G, b, R) {
   const grow = ["경기 운영", "침착함", "큰 경기"]; grow.forEach(k => f.at[k] = Math.min(20, f.at[k] + .22 * Math.min(1.2, growRate(G, f)))); o.know = Math.max(o.know, 85);
   if (R.win === 1 && f.hist.filter(h => h.id === o.id).length > 1) o.rival = true;
   const after = rankOf(G, f); news(G, `${f.name}, ${o.name}에게 ${R.win < 0 ? "무승부" : won_ ? `${R.round}라운드 ${R.how} 승` : `${R.round}라운드 ${R.how} 패`}${b.title && won_ ? ". 챔피언!" : ""}`, "경기", f.id);
-  b.up = oddsOf(odds, R.win).k; const bz = buzzFight(G, f, o, b, R, aw), ox = oddsFx(G, f, odds, R), rp = fightReport(G, f, o, R, b); rows.push(...bz.rows); f.reps = [rp, ...(f.reps || [])].slice(0, 5); makeOffers(G); bz.to = f.fol; return { rows, aw, inj: again.concat(inj), before, after, card, bz, rp, ox, pre, nick };
+  b.up = oddsOf(odds, R.win).k; const bz = buzzFight(G, f, o, b, R, aw), ox = oddsFx(G, f, odds, R), rp = fightReport(G, f, o, R, b); rows.push(...bz.rows); f.reps = [rp, ...(f.reps || [])].slice(0, 5); makeOffers(G); bz.to = f.fol; return { rows, aw, foe, inj: again.concat(inj), before, after, card, bz, rp, ox, pre, nick };
 }
 
 /* 스카우트: 아는 만큼 좁아지는 범위 */

@@ -71,7 +71,7 @@ const fcKey = e => { const r = e && e.closest && e.closest("#app,#layer,.fp"); i
 const fcFocus = k => { const L = k ? document.querySelectorAll(k.q) : [], e = k && k.e.isConnected ? k.e : L[k && k.n] || L[0] || (fcS && fcBox()); if (e) e.focus({ preventScroll: true }); };
 const fcHead = f => { const e = G.eye.find(e => e.f === f.id), on = !f.retired && isChamp(G, f); return `<div class="row fph">${face(f, 1)}<div class="grow"><h2>${nickTag(f)}${esc(f.name)}</h2><p><span class="tag ${on ? "y" : f.retired ? "z" : "b"}">${f.retired ? "은퇴" : rankStr(G, f)}</span> <b>${rec(f)}</b></p><p>${f.age}세, ${typeS(f)}. ${wcName(f)}, ${gymTag(f)}${e ? `. <span class="dn">${G.gyms.find(g => g.id === e.g).n}도 노리고 있어요</span>` : ""}</p><p>${ovB(f)}${f.retired ? "" : ` <span class="nmw">잠재력 ${stars(potStar(f))}</span>`}${f.mine ? "" : ` <span class="sub nmw">알려진 정도 ${Math.round(f.know)}%</span>`}${f.mine || f.retired || f.know >= 90 ? "" : ` <button class="lk nmw" data-act="watch" data-v="${f.id}" data-back="1" ${G.money < 30 ? "disabled" : ""}>경기 보러 가기 (30만원)</button>`}</p></div></div>`; };
 const fcPart = [
-  (f, c) => `<div class="fpr"><div><h3>전적</h3>${recSum(f)}</div><div><h3>경기 기록</h3>${recList(f, c.all)}</div><div><h3>지금</h3>${recNow(f)}<h3>경기 숫자</h3>${recNums(f)}</div></div>`,
+  (f, c) => `<div class="fpr"><div><h3>전적</h3>${recSum(f)}</div><div><h3>경기 기록</h3>${recList(f, c.all)}</div><div><h3>지금</h3>${recNow(f)}${foeCard(f)}<h3>경기 숫자</h3>${recNums(f)}</div></div>`,
   f => `${f.know >= 95 || f.mine ? "" : `<p class="sub" style="margin-bottom:12px">범위로 보이는 숫자는 아직 정확히 모르는 능력치예요.</p>`}${attrs(f)}`,
   f => `<div class="cols"><div><h3>몸과 자세</h3>${bodyInfo(f)}</div><div><h3>특성</h3>${traits(f)}</div></div>`
 ];
