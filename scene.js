@@ -33,11 +33,13 @@ function clipKeep(R) {
   R.clips.push(...L);
   const h = R.E.filter(e => e.hit && !e.miss && e.dmg && e.tech && !clipBig(e) && !e.ground).sort((a, b) => b.dmg - a.dmg)[0]; if (h && (!R.best || h.dmg > R.best.dmg)) R.best = clipCut(R, h);
 }
+/* 장면을 틀면 동작마다 계산한 자료(E)가 붙고 서로를 물고 있어 저장이 깨진다. 남기거나 틀 때는 늘 그것을 뺀 사본으로 */
+const clipPure = c => c && JSON.parse(JSON.stringify(c, (k, v) => k === "E" ? undefined : v));
 const clipsOf = R => { const L = (R.clips || []).slice().sort((a, b) => b.end - a.end || b.dmg - a.dmg).slice(0, 3); return L.length ? L : R.best ? [R.best] : []; };
 /* 올해 우리 체육관 최고의 KO 와 서브미션을 장면째 남긴다. 시상식에서 상을 받으면 다시 튼다 */
 function koKeep(G, f, o, R) {
   if (R.win !== 0 || !["KO", "TKO", "서브미션"].includes(R.how)) return; const c = (R.clips || []).filter(c => c.end).pop(), y = dateOf(G.week).y; if (!c) return;
-  const k = R.how === "서브미션" ? "sub" : "ko"; if (!G.kob || G.kob.y !== y) G.kob = { y, old: G.kob && G.kob.y === y - 1 ? { ko: G.kob.ko, sub: G.kob.sub } : null }; if (!G.kob[k] || R.wow > G.kob[k].wow) G.kob[k] = { wow: R.wow, w: G.week, id: f.id, o: o.name, clip: c };
+  const k = R.how === "서브미션" ? "sub" : "ko"; if (!G.kob || G.kob.y !== y) G.kob = { y, old: G.kob && G.kob.y === y - 1 ? { ko: G.kob.ko, sub: G.kob.sub } : null }; if (!G.kob[k] || R.wow > G.kob[k].wow) G.kob[k] = { wow: R.wow, w: G.week, id: f.id, o: o.name, clip: clipPure(c) };
 }
 /* 그 해 우리 체육관 최고의 장면: KO 먼저 */
 const kobYear = (G, y) => { const b = G.kob, k = b && (b.y === y ? b : b.y === y + 1 ? b.old : null), c = k && (k.ko || k.sub); return c ? c.clip : null; };

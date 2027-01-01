@@ -4,7 +4,7 @@ const RV_SPD = [["4분의 1", .25], ["2분의 1", .5], ["보통", 1]], RV_PRE = 
 let RV = null;
 function clipShow(L, after) {
   clipStop(); const el = document.createElement("div"); el.className = "rv"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "명장면 다시 보기"); document.body.append(el);
-  RV = { L, n: 0, el, after, spd: 0, pick: null, bt: 0, back: document.activeElement }; clipOpen();
+  RV = { L: L.map(clipPure), n: 0, el, after, spd: 0, pick: null, bt: 0, back: document.activeElement }; clipOpen();
 }
 const clipStop = () => { if (!RV) return; cancelAnimationFrame(RV.raf); RV.el.remove(); RV = null; };
 const clipFx = c => c.bone ? `${c.f[c.bone.v].name} 부상` : c.tap ? "탭을 받아 냈어요" : c.dmg ? `${c.area} 충격 +${c.dmg}` : c.end ? "경기를 끝냈어요" : "";

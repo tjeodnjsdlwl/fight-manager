@@ -15,8 +15,10 @@ function bigPut(again) {
 }
 const bigCl = c => bigReady.then(() => { try { bigDb.transaction("s", "readwrite").objectStore("s").put(c ? { ...c } : null, "cl"); } catch (e) { } });
 const noSave = () => lsBad && bigBad, saveFail = () => { if (!noSave() || failSaid) return; failSaid = true; toast(typeof cloudOn !== "undefined" && cloudOn ? "이 기기에 저장할 자리가 없어 인터넷에만 저장해요" : "저장할 자리가 없어요. 저장 글자를 복사해 두세요"); };
+/* 저장 글자 만들기. 서로 물린 자료가 섞여도 저장이 통째로 멈추지 않게, 물린 곳만 빼고 남긴다 */
+const gameText = () => { try { return JSON.stringify(G); } catch (e) { const up = []; return JSON.stringify(G, function (k, v) { if (!v || typeof v !== "object") return v; while (up.length && up[up.length - 1] !== this) up.pop(); if (up.includes(v)) return undefined; up.push(v); return v; }); } };
 const save = () => {
-  faceFix(G); const s = JSON.stringify(G), at = Date.now(); try { localStorage.setItem(KEY, s); localStorage.setItem(KEY + "-at", at); lsBad = false; } catch (e) { lsBad = true; }
+  faceFix(G); const s = gameText(), at = Date.now(); try { localStorage.setItem(KEY, s); localStorage.setItem(KEY + "-at", at); lsBad = false; } catch (e) { lsBad = true; }
   savedAt = at; bigS = lsBad ? s : null; bigQ = { s, at }; bigReady.then(() => bigPut()); cloudSoon();
 };
 const load = () => { try { const s = bigS || localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } };

@@ -16,7 +16,7 @@ function cloudSoon() { if (!cloudOn || !clHas()) return; clDirty = true; if (clM
 async function cloudPush() {
   if (clBusy || !clDirty || clNew || !clHas()) return; clBusy = true; clDirty = false; clAt = Date.now(); if (!clMy) { clMy = { code: codeNew() }; clKeep(); }
   try {
-    const gym = G.gym.slice(0, 30), week = G.week, raw = new TextEncoder().encode(JSON.stringify(G)); let u = raw, v = 0; try { u = await through(raw, new CompressionStream("deflate-raw")); v = 1; } catch (e) { }
+    const gym = G.gym.slice(0, 30), week = G.week, raw = new TextEncoder().encode(gameText()); let u = raw, v = 0; try { u = await through(raw, new CompressionStream("deflate-raw")); v = 1; } catch (e) { }
     const name = `${CLOUD_DB}/saves/${clMy.code}`, r = await fetch(`${CLOUD_URL}${CLOUD_DB}:commit`, { method: "POST", body: JSON.stringify({ writes: [{ update: { name, fields: { v: { integerValue: v }, gym: { stringValue: gym }, week: { integerValue: week }, d: { bytesValue: b64(u) } } }, updateTransforms: [{ fieldPath: "at", setToServerValue: "REQUEST_TIME" }], currentDocument: clMy.ut ? { updateTime: clMy.ut } : { exists: false } }] }) });
     if (r.ok) { const d = await r.json(); clMy.ut = d.writeResults[0].updateTime; clMy.at = Date.now(); clBad = ""; if (!clDirty) delete clMy.d; clKeep(); cloudMark(); }
     else if (r.status === 400 || r.status === 409 || r.status === 404) { clDirty = true; const x = await cloudGet(clMy.code, 1); if (!x) { delete clMy.ut; clKeep(); } else if (x.ut !== clMy.ut) { clNew = x; clBad = ""; cloudAsk(); } else throw new Error("저장 거절"); }

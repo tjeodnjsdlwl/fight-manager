@@ -7,7 +7,7 @@ const through = (u, x) => new Response(new Blob([u]).stream().pipeThrough(x)).ar
 /* 누른 바로 그때 복사해야 하는 기기가 있어서, 단추가 보일 때 미리 만들어 둔다 */
 let packTxt = null, packN = 0;
 async function savePack() {
-  const n = ++packN, raw = new TextEncoder().encode(JSON.stringify(G)); packTxt = null; let t;
+  const n = ++packN, raw = new TextEncoder().encode(gameText()); packTxt = null; let t;
   try { t = "FM1." + b64(await through(raw, new CompressionStream("deflate-raw"))); } catch (e) { t = b64(raw); }
   if (n === packN) packTxt = t; return t;
 }
