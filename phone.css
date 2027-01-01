@@ -1,0 +1,603 @@
+/* 휴대폰과 태블릿: 글자, 여백, 단추를 한 단계 작게. 만드는 법 = 휴대폰글자_만들기.js (직접 고치지 말 것) */
+@media(max-width:960px){
+body{margin:0;font:14px/1.5 "Pretendard Variable",Pretendard,system-ui,sans-serif}
+h1,h2,h3,.big{margin:0}
+h1{font-size:18px}
+h2{font-size:16px}
+h3{font-size:14px}
+p{margin:0}
+button{min-height:37px;padding:6px 12px}
+input,select,textarea{min-height:37px;padding:6px 9px}
+label{font-size:12px;margin-bottom:4px}
+.wait{padding:40vh 14px}
+.shell{min-height:100%}
+nav{padding:13px 7px;gap:4px}
+nav .logo{font:800 15px/1.1 "Pretendard Variable",Pretendard,system-ui,sans-serif;padding:0 7px 12px}
+nav button{padding:6px 9px}
+nav i{font-size:11.5px}
+.top{gap:14px;padding:9px max(17px,3vw)}
+.top .date{font:800 15px/1.1 "Pretendard Variable",Pretendard,system-ui,sans-serif}
+.top small{font:12px/1.4 "Pretendard Variable",Pretendard,system-ui,sans-serif}
+.top .cash{font-size:15px}
+main{padding:17px max(17px,3vw) 43px}
+section{margin-bottom:24px}
+section>h2,.hd{padding-bottom:6px;margin-bottom:10px}
+.hd{gap:9px}
+.sub{font-size:13px}
+.cols{gap:20px}
+.row{gap:7px}
+.kv{gap:10px;padding:5px 0}
+.f{gap:10px;padding:9px 0}
+.f strong{font-size:15px}
+.f p{font-size:13px}
+.tag{font-size:11.5px;padding:2px 6px}
+.poster{margin-bottom:20px}
+.poster .cap{gap:10px;padding:12px 14px}
+.poster .big{font-size:15px}
+.poster .vs{padding:7px 10px}
+.poster.empty{padding:20px 17px;gap:14px}
+.attrs{gap:13px 19px}
+.attrs h3{padding-bottom:4px;margin-bottom:4px}
+.at{gap:4px;padding:2.5px 0;font-size:13px}
+.at em{font-size:11.5px}
+.n{padding:1px 4px}
+.trait{padding:6px 0}
+.trait b{margin-right:6px}
+.seg{gap:4px}
+.seg button{padding:4px 10px}
+.week{gap:6px}
+.week label{font-size:14px}
+.week select{padding:6px 4px;min-height:49px}
+th{font-size:12px;padding:4px 6px}
+td{padding:6px 6px}
+.lk{padding:0;min-height:32px}
+.news p{padding:6px 0;gap:7px}
+.news b{font-size:12px}
+.news small{font-size:11.5px}
+.offer{gap:10px;padding:10px 0}
+.modal{padding:14px 9px}
+.sheet{padding:17px}
+.sheet>h2{margin-bottom:4px;font-size:17px}
+.sheet .act{gap:7px;margin-top:14px}
+.pick{gap:7px;margin-top:10px}
+.pick button{gap:12px;padding:9px 12px}
+.pick small{font-size:12px}
+#toast{padding:9px 14px}
+.title{min-height:100vh}
+.title .stage div{padding:0 max(5vw,14px) 24px}
+.title h1{font-size:23px}
+.title .in{padding:20px max(5vw,14px) 43px}
+.cands{gap:12px;margin:14px 0}
+.cand{padding:13px;gap:9px}
+.cand button{margin-top:auto}
+.cand .kv{padding:4px 0}
+.make{padding:14px;margin-top:12px}
+.step{gap:4px;padding:2px 0;font-size:13px}
+.step button{min-height:36px;padding:0;font-size:16px}
+.fw{margin:0 auto;padding:10px 12px 29px}
+.fh{gap:12px}
+.fh .big{font-size:15px}
+.fh .clock{font:800 17px/1.1 "Pretendard Variable",Pretendard,system-ui,sans-serif;padding:6px 12px}
+.fh .clock small{font:12px "Pretendard Variable",Pretendard,system-ui,sans-serif}
+.hp{gap:4px;margin-top:6px;font-size:12px}
+.hp div{gap:6px}
+.bd{gap:10px;margin-top:10px}
+.log{padding:4px 10px}
+.log div{padding:6px 0;font-size:13px}
+.log div:first-child{font-size:15px}
+.log time{font-size:11.5px;margin-right:6px}
+.log button{padding:0 4px;font-size:12px}
+.log .calc{padding:6px 9px;margin-top:4px;font-size:12px}
+.calc p{gap:9px;padding:2px 0}
+.calc p:last-child{margin-top:3px;padding-top:4px}
+.ctl{gap:7px;margin-top:10px}
+.fight .sheet{margin:10px auto 0}
+.tb{gap:19px}
+.tb .fl{margin:9px 0 4px}
+.out{padding:10px 12px}
+.coach{padding:9px 10px;margin-bottom:7px}
+.res{padding:19px 9px}
+.res .big{font-size:22px}
+.cmp td:nth-child(2){font-size:13px}
+@media(max-width:960px){.shell{padding-bottom:50px}
+nav{padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));gap:2px}
+nav button{padding:6px 2px;font-size:13px;min-height:42px}
+main{padding:13px 12px 29px}
+.top{padding:7px 12px;gap:9px}
+}
+@media(max-width:700px){.title .stage div{padding:13px 14px 0}
+.title .in{padding-top:16px}
+.attrs{gap:13px 12px}
+.at{font-size:12px}
+.n{padding:1px 4px}
+.top .date{font-size:15px}
+.top .cash{font-size:13px}
+.top button{padding:6px 7px}
+.top small{font-size:11.5px}
+.fh{gap:6px}
+.fh .clock{padding:4px 4px}
+.hp{font-size:11.5px}
+.hp div{gap:4px}
+.sheet{padding:13px 12px}
+td,th{padding:6px 4px;font-size:12px}
+.poster .cap{padding:9px;gap:6px}
+.poster .vs{padding:6px}
+.cmp td{font-size:13px}
+}
+nav button{gap:7px}
+.top{padding-right:259px}
+.dock{gap:7px}
+.subs{gap:4px;margin-bottom:16px}
+.subs button{font-size:15px}
+.subs i{font-size:11.5px;margin-left:4px}
+.todo{gap:6px;margin-bottom:14px}
+.todo button{min-height:42px}
+.todo i{padding:0 5px}
+.begin{margin-top:16px}
+.fol>div:first-child{gap:10px;margin-bottom:6px}
+.fol .big{font-size:18px}
+.logo2{font:800 13px/1.1 "Pretendard Variable",Pretendard,system-ui,sans-serif;padding:4px 4px}
+.logo2.none{font:500 13px "Pretendard Variable",Pretendard,system-ui,sans-serif}
+.deal{padding:10px 0}
+.deal .kv{padding:4px 0}
+.dh{gap:10px;margin-bottom:4px}
+.dh b{font-size:15px}
+.two{gap:6px;margin:7px 0 4px}
+.post{gap:9px;padding:10px 0}
+.post small,.ih small,.ib small{font-size:12px}
+.say{font-size:15px;margin:2px 0 4px}
+.re{padding:6px 9px;margin:4px 0}
+.pfx{font-size:13px;margin-top:4px}
+.ipost{margin-bottom:14px}
+.ih{gap:7px;padding:7px 9px}
+.ib{padding:9px 10px}
+.ib p{font-size:15px}
+.vo{gap:9px;padding:10px 0}
+.vo .kv{padding-bottom:0}
+.vb{margin:7px 0 4px}
+.vt{gap:4px 10px;font-size:12px}
+#feed{gap:7px;margin-top:9px}
+.lp{padding:6px 7px;gap:7px;font-size:13px}
+.lp b{font-size:12px}
+.weigh{margin-top:10px}
+.ann{padding:13px 0 10px}
+.ann .big{font-size:16px}
+.credits{gap:7px;margin-bottom:13px}
+.credits small{font-size:12px;margin-bottom:4px}
+.ent>.go{min-height:44px}
+@media(max-width:960px){.shell{padding-bottom:calc(98px + env(safe-area-inset-bottom,0px))}
+.top{padding-right:12px;padding-top:calc(7px + env(safe-area-inset-top,0px))}
+nav{padding:0 4px env(safe-area-inset-bottom,0px);gap:0}
+nav button{gap:2px;min-height:50px;padding:4px 2px;font-size:12px}
+nav i{font-size:11.5px}
+.dock{padding:6px 12px}
+.dock button{min-height:42px;font-size:15px}
+main{padding-top:0}
+.subs{margin:0 -12px 13px;padding:0 6px}
+.subs button{padding:7px 4px;min-height:42px;font-size:14px}
+main>:first-child:not(.subs){margin-top:12px}
+}
+@media(max-width:700px){section{margin-bottom:20px}
+h2{font-size:15px}
+.week{gap:6px}
+.week select{min-height:45px;font-size:14px}
+.modal{padding:0}
+.sheet{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.act{margin:12px -12px calc(-12px - env(safe-area-inset-bottom,0px))!important;padding:7px 12px calc(9px + env(safe-area-inset-bottom,0px))}
+.act button{min-height:42px}
+.heads{gap:6px;margin-top:12px}
+.heads button{padding:7px 4px;gap:3px}
+.heads small{font-size:12px}
+.cands{margin:9px 0}
+.title .in{padding-bottom:108px}
+.begin{margin:0;padding:6px 12px calc(9px + env(safe-area-inset-bottom,0px))}
+.begin label{margin:0}
+.begin .go{min-height:40px}
+.fw{padding:7px 9px calc(9px + env(safe-area-inset-bottom,0px))}
+.live .bd{gap:6px;margin-top:6px}
+.log div:first-child{font-size:14px}
+#feed{margin-top:6px}
+.lp{padding:4px 7px}
+.ctl{margin-top:6px;gap:4px}
+.ctl .seg button{padding:4px;min-height:37px}
+.ctl .row{gap:4px}
+.ctl .row>button{padding:6px 9px}
+.hp{margin-top:4px;gap:2px}
+.fh .big{font-size:14px}
+.tb{gap:9px}
+.tl{gap:4px;margin-bottom:4px}
+.tl .fl{margin:0;font-size:12px}
+.tl .seg{gap:3px}
+.tl .seg button{padding:3px 2px;font-size:12px;min-height:39px}
+.out{padding:7px 9px}
+.coach{padding:6px 9px;font-size:13px;margin-bottom:4px}
+#tacout{column-gap:12px}
+#tacout .kv{padding:3px 0;font-size:12px}
+#tacout p{font-size:12px;padding-top:4px!important}
+.ent .ann{padding:9px 0 7px}
+.credits{margin-bottom:9px;gap:6px}
+.credits .logo2{font-size:14px}
+.ent>.go{min-height:45px}
+.snsc{gap:0}
+.fol .big{font-size:18px}
+}
+.ff{font-size:12px;padding:4px 7px}
+.fight .sheet>.sub+.tb{margin-top:12px}
+@media(max-width:760px) and (max-height:720px){.lp{padding:4px 7px;font-size:12px}
+.lp b{margin-right:6px}
+}
+@media(max-width:700px){.ctlb{gap:4px;margin-top:6px}
+.ctlb button{min-height:39px;padding:4px 6px;gap:6px}
+.ctlb small{font-size:12px}
+.ctl{margin:0;padding:6px 9px calc(10px + env(safe-area-inset-bottom,0px))}
+.ctlh{padding-left:4px;margin-bottom:4px}
+.ctlh b{font-size:14px}
+.ctl .ctlh button{padding:6px 7px}
+.cg{gap:6px;padding-left:4px}
+.cg+.cg{margin-top:6px}
+.cg>span{font-size:12px}
+.ctl .seg button{font-size:13px;min-height:39px}
+}
+@media(max-width:700px) and (max-height:720px){.ctl .seg button{min-height:37px}
+.cg+.cg{margin-top:4px}
+.ctlh{margin-bottom:0}
+}
+.camph{font-size:15px;margin-bottom:16px}
+.camph b{padding:2px 6px;margin-right:4px}
+.note{padding:8px 0}
+.note p{gap:9px}
+.note p b{font-size:14px}
+.note p span{font-size:12px}
+.note small{font-size:12px}
+.nb{gap:4px;margin-top:6px}
+.nb button{min-height:37px;padding:4px 9px;font-size:13px}
+.nb i{margin-left:3px}
+.dr{padding:6px 0}
+.dr p{gap:7px;margin-bottom:4px}
+.dr small{font-size:12px}
+.co{gap:9px;padding:9px 0}
+.co strong{font-size:15px}
+.cn{gap:10px;margin:4px 0 2px;font-size:13px}
+.cb{gap:4px}
+.cb b{font-size:13px}
+.cb button{min-height:37px}
+.cnote{padding:7px 10px 4px;margin-bottom:9px}
+.cnote .fl{margin:0 0 2px;font-size:15px}
+.cnote .note{padding:5px 0}
+.uses{padding-bottom:10px}
+.uses .hd{padding:0;gap:7px;margin:0}
+.uses .hd .fl{margin:0;font-size:15px}
+.uses .hd button{padding:4px 9px;min-height:37px;font-size:12px}
+.ug{font-size:12px;margin:9px 0 4px}
+.ul{gap:4px}
+.ul button{gap:1px 4px;padding:5px 6px;min-height:49px}
+.ul b{font-size:13px}
+.ul i{font-size:12px}
+.ul small{font-size:12px}
+.us{margin-top:9px;font-size:13px}
+@media(max-width:760px){.step button{min-height:37px}
+.ul button{padding:5px 6px}
+}
+.cut{margin:0 4px;padding:1px 5px;font:700 12px/1.4 "Pretendard Variable",Pretendard,system-ui,sans-serif}
+.docb{padding:5px 9px;font-size:12px}
+.docb b{font-size:13px;margin-right:6px}
+.mix{padding:2px 0 7px;margin-bottom:6px}
+.mix .fl{margin:0 0 4px;font-size:12px}
+.mix .fl b{margin-left:4px;font-size:14px}
+.mx{gap:6px}
+.mx button{padding:4px 2px;min-height:44px;font-size:12px}
+.mx button b{font-size:15px}
+.mx input[type=range]{padding:0;margin:0}
+.fh .big{gap:2px 6px}
+.fh .cut{margin:0}
+@media(max-width:420px){.fh .cut{padding:1px 4px;font-size:11px}
+}
+.turn{padding:9px 12px;margin-bottom:10px}
+.rds>div{gap:6px;padding:4px 0}
+.rds>div>span{font-size:12px}
+.rh{font-size:12px}
+.pts{margin:4px 0 0;padding:0}
+.pts li{padding:6px 0 6px 19px}
+.fx{gap:9px;padding:6px 0}
+.fx small{font-size:12px}
+.wy{gap:7px;padding:4px 0;font-size:13px}
+.reps{gap:4px;margin-bottom:13px;padding-bottom:4px}
+.gys{gap:16px 23px;margin-top:13px}
+.gy{padding-top:7px}
+.hd2{gap:7px}
+.hd2>b{font:800 15px/1.2 "Pretendard Variable",Pretendard,system-ui,sans-serif}
+.sc td small{font-size:12px}
+.pick button em{font-size:12px;margin-top:2px}
+.gala{gap:0 17px;margin-top:9px}
+.gala>div{gap:9px;padding:6px 0}
+.gala small{font-size:12px}
+.cups{gap:12px 7px;margin-top:4px}
+.cups svg{margin:0 auto 4px}
+.cups b{font-size:13px}
+.cups small{font-size:12px}
+#ord{gap:10px;margin-top:9px}
+#ord p{font-size:13px}
+#ord small{font-size:12px}
+#ord>div{gap:4px}
+#ord button{padding:4px 4px}
+@media(max-width:700px){#ord{margin-top:4px;gap:6px}
+#ord p{font-size:12px}
+#ord button{font-size:13px;padding:4px 2px}
+.subs button{padding-left:6px;padding-right:6px}
+.sc table,.sc{font-size:13px}
+.sc td,.sc th{padding-left:4px;padding-right:4px}
+.sc .stars{font-size:11.5px}
+}
+@media(max-width:700px){.rep .gt{margin-top:12px}
+}
+.ov{gap:4px;padding:2px 6px}
+.ov small{font-size:12px}
+.ov b{font-size:15px}
+.ov.lg{gap:0;padding:6px 9px}
+.ov.lg b{font-size:18px}
+@media (max-width: 420px){.sc td, .sc th{padding-left:3px;padding-right:3px}
+}
+.plan6{gap:4px;padding:6px 0;margin-bottom:10px}
+.plan6 p{padding:4px 2px;min-height:49px}
+.plan6 small{font-size:12px}
+.plan6 b{font-size:13px}
+.pace{gap:4px}
+.pace button{padding:6px 2px}
+.pace small{font-size:12px}
+.mkg{gap:12px 19px;margin-top:10px}
+.mkg h3{padding-bottom:4px;margin-bottom:4px}
+.mks{gap:4px}
+.mk{gap:4px;padding:4px 4px 4px 7px;min-height:39px;font-size:13px}
+.mk small{font-size:12px}
+.mk b{font-size:14px}
+.mk i{font-size:15px}
+summary{min-height:37px}
+summary::before{margin-right:6px}
+@media (max-width: 420px){.plan6 b{font-size:12px}
+.mk{font-size:12px;padding-left:6px;gap:4px}
+}
+.credits .logo2{padding-left:2px;padding-right:2px}
+@media(max-width:380px){.credits .logo2{font-size:12px}
+}
+@media(max-width:380px){.dock{padding-left:9px;padding-right:9px;gap:6px}
+.dock button{padding-left:4px;padding-right:4px;font-size:14px}
+}
+.odds{padding:7px 14px 10px}
+.odds p{font-size:14px;margin-bottom:4px}
+.odds span{font-size:12px}
+.mt{padding:12px 13px}
+.mt .go{margin-top:9px}
+.kid{padding:10px 0}
+.kid .kv{padding:4px 0}
+.goal{padding:7px 0}
+.goal p{gap:9px;margin-bottom:4px}
+.goal span{font-size:12px}
+.tempt{padding:12px;margin-bottom:13px}
+.ent .seg{margin-bottom:9px}
+.rv{padding:9px 12px calc(10px + env(safe-area-inset-bottom,0px));gap:9px}
+.rvt{gap:9px}
+.rvt b{padding:4px 9px;font-size:14px}
+.rvt span{font-size:14px}
+.rvt small{margin-left:auto;font-size:12px}
+.rv canvas{margin:auto 0}
+.rvb{margin:0 auto}
+.rvb .big{font-size:17px}
+.rv input[type=range]{padding:0;margin:4px 0 4px}
+.rvb .cr{margin-top:7px;font-size:12px}
+.rvc{gap:7px}
+.clips{gap:6px;margin:6px 0 16px}
+.clips button{gap:9px;padding:9px 10px;min-height:50px}
+.clips b{font-size:14px}
+.clips small{font-size:12px}
+.gala button{margin-top:4px;min-height:37px;font-size:12px;padding:4px 9px}
+.nk{font-size:12px}
+h2 .nk{font-size:14px}
+.nkb,.callr,.pro{padding:10px 12px;margin-bottom:12px}
+.nkb .big,.callr .big,.pro .big{font-size:15px}
+.nkb .coach{margin:7px 0 4px}
+.pro button{margin-top:9px;min-height:39px}
+.pt{padding:10px 12px;gap:9px;font-size:13px}
+.pt b{font-size:15px}
+.pb{padding:0 10px 10px}
+.pk{margin:0 auto 7px;font-size:14px;padding:4px 10px}
+.pn{gap:7px}
+.pn i{font-size:15px}
+.pn small,.pn span{font-size:12px}
+.pn b{font-size:22px}
+.pth{margin-bottom:7px}
+.pbtn{gap:9px;padding:0 12px 10px}
+.pbtn span{font-size:12px}
+.pbtn button{font-size:12px;min-height:37px;padding:4px 10px}
+@media(max-width:420px){.pn b{font-size:18px}
+}
+.minute{padding:10px 12px 12px;margin:10px 0 13px}
+.minute .hd{padding:0;margin:0}
+.minute .fl{font-size:15px;margin:0}
+.minute .sub{margin:2px 0 7px}
+.min{gap:6px}
+.min button{padding:7px 9px;min-height:52px}
+.min b{font-size:14px}
+.min small{font-size:12px}
+@media(max-width:760px){.minute{padding:9px}
+}
+.crew,.kor{padding:9px 12px 10px;margin:0 0 12px}
+.crew .fl,.kor .fl{font-size:14px;margin:0 0 4px}
+.crew .coach{margin-top:7px}
+.bld{gap:17px;margin:13px 0}
+.figv .seg{margin-top:6px}
+.br{margin-top:9px}
+.br label{margin:0}
+.br b{font-size:15px}
+.br input{padding:0;margin:0}
+.br small{font-size:12px}
+.fcr{gap:12px;margin:0 0 13px}
+.fcr .sub{margin:2px 0 6px}
+.fcr button{min-height:37px}
+.lk4{gap:10px 17px;margin-bottom:14px}
+.sw{gap:4px;margin-top:6px}
+.sw button{min-height:37px;padding:0}
+@media(max-width:760px){.bld{gap:10px}
+.bld .figv{padding:4px 0 6px}
+}
+:is(#app,#layer,.fp) .nmb{min-height:0;margin:0;padding:0}
+.fpb{padding-top:13px}
+.fph{gap:12px;margin-bottom:12px}
+.fph h2{font-size:17px}
+.fph p{margin-top:3px}
+.fpr{gap:14px 23px}
+.fpb h3{padding-bottom:4px;margin-bottom:4px}
+.fpr .kv+h3{margin-top:14px}
+.rt th,.rt td{padding:5px 4px}
+.rt th:first-child{padding-left:0}
+.rt th[scope]{font-size:14px}
+.rt td{font-size:14px}
+.fr{gap:0 7px;padding:7px 0}
+.fr>.tag{padding:2px 0;margin-top:1px}
+.fr small{font-size:12px}
+:is(.fp,.fr) .tag,.fp .at em{font-size:12px}
+@media(max-width:760px){.fpr>*+*{margin-top:16px}
+}
+@media(max-width:700px){.fp .act button{padding-left:7px;padding-right:7px}
+.fph{gap:9px}
+.fr{gap:0 6px}
+}
+.bub{padding:5px 9px;font-size:15px}
+.log .react{margin:-4px -10px 4px;padding:6px 10px 7px!important;font-size:13px!important}
+.react p{gap:0 10px}
+.react .rn b{font-size:15px}
+.react small{font-size:12px}
+@media(max-width:760px) and (max-height:720px){.log .react{font-size:12px!important}
+.react .rn b{font-size:14px}
+}
+.srow{padding:7px 0}
+.srow p{gap:10px}
+.srow p span{font-size:13px}
+.srow small{font-size:12px}
+.srs{padding:9px 12px 4px;margin:9px 0 12px}
+.srs .fl{font-size:15px}
+.lr{gap:4px 7px;padding:9px 0 6px;margin-bottom:0}
+.lr small{font-size:12px}
+.lr select{min-height:40px;padding:4px 23px 4px 9px}
+.lr button{padding:6px 9px;font-size:13px}
+.lines>button{margin:10px 0 7px}
+.lines>.sub:last-child{margin-top:7px}
+.kbx{padding:12px 0 13px}
+.kbx h3{font-size:15px;margin-bottom:7px}
+.kbx .seg{margin-top:9px}
+.kbx .seg button{min-height:37px}
+.kbx .sub{margin-top:6px}
+.kbps{gap:4px}
+.kbps figure{margin:0}
+.kbps figcaption{font-size:13px;margin-top:4px}
+.kbps .chev{margin-bottom:19px}
+.kbst{gap:0 17px;margin-top:7px}
+.kbst .kv{gap:6px}
+.kbv{margin:9px 0 7px}
+.kbc{gap:6px 4px}
+.kbc>div{gap:4px}
+.kbc button{padding:5px 6px;min-height:66px}
+.kbc b{font-size:13px}
+.kbc em{font-size:15px}
+.kbc small{font-size:12px}
+#kbch>.sub{margin-top:4px}
+#kbtk .ul button{min-height:44px}
+.kbn{margin-top:12px}
+.kbn>div{gap:6px}
+@media(max-width:420px){.kbps{gap:4px}
+.kbps[style="--n:4"] figcaption{font-size:12px}
+.kbst{gap:0 12px}
+.kbst .kv{font-size:13px}
+}
+.bossv h3{margin-top:10px}
+.fight .lines{margin:17px 0 0}
+.std button{min-height:49px}
+.sch{padding:10px 0}
+.sch p{gap:9px;font-size:15px}
+.sch>div{gap:4px;margin-top:6px}
+.sch button{padding:6px 4px;min-height:52px}
+.sch button b{font-size:13px}
+.sch small{font-size:12px}
+.plus{gap:0 20px}
+.plus section{margin-bottom:13px}
+.rvw{margin:auto 0}
+.rv .rvw canvas{margin:0}
+.hvc{gap:4px}
+.hvc span{padding:3px 6px 4px;font-size:12px}
+.hvn{padding:4px 9px;font-size:14px}
+.hvk .seg button{min-height:37px}
+.hvs{min-height:21px;margin:4px 0 4px;font-size:12px}
+.hva{margin-top:6px}
+.hva .coach{margin:0;font-size:14px;padding:7px 9px}
+.hva .coach b{margin-right:4px}
+.hva dl{gap:4px;margin:4px 0 0}
+.hva dl div{padding:4px 7px}
+.hva dt{font-size:12px}
+.hva dd{margin:0;font-size:15px}
+@media(max-width:760px){.rvc .seg button{padding:6px 4px}
+}
+@media(max-width:899px) and (max-height:780px){.rvb .hva{margin-top:9px}
+}
+@media(max-height:480px) and (orientation:landscape){.rv{gap:6px 10px}
+.rv .rvt b{padding:3px 7px}
+.rv .rvw{margin:0}
+.rv .rvb{margin:0}
+.rvb .hva{margin-top:7px}
+.rvb #rvr{margin:0}
+.rvb .hva dl div{gap:7px}
+.rvb .big{font-size:15px}
+.rvb .rvc{gap:6px}
+}
+.cbx{margin:10px 0 13px}
+.cbh{gap:4px 10px;margin-bottom:6px}
+.cbh h3{font-size:15px}
+.cbh p{gap:0 4px;font-size:12px}
+.cbh button{font-size:12px;padding:4px 9px}
+.cbh .t{margin-left:4px}
+.cbv{padding:7px 4px}
+.cbc{gap:4px}
+.cbc button{min-height:40px;padding:4px 5px}
+.cbc b,.cbc small{font-size:12px}
+.cbc p{font-size:12px}
+.cbt{font-size:13px;margin-top:7px}
+.cbt b{margin-right:6px}
+.cbo{gap:6px;margin-top:6px}
+.cbo button{padding:6px 8px;min-height:50px}
+.cbo b{font-size:14px}
+.cbo small{font-size:12px}
+.cbx .cr{margin-top:6px;font-size:12px}
+.bl-two{gap:4px}
+.bl-two small{font-size:12px}
+.bl-wait{font-size:12px;padding:0 7px}
+.bl-key{gap:13px;font-size:12px;padding:7px 0}
+.bl-key span::before{margin-right:4px}
+.bl-days{gap:3px}
+.bl-days button{padding:4px 0}
+.bl-row{gap:0 20px}
+.bl-pick{margin-top:9px}
+.bl-say{padding:7px 9px;margin:9px 0 6px}
+.cr{font-size:12px;margin-top:9px}
+.bl-inj{gap:6px 14px;padding-bottom:13px}
+.bl-inj .big{font-size:15px}
+.bl-inj>.cr{margin-top:4px}
+.bl-inj.s{margin-top:9px;padding-bottom:4px}
+.bl-no{font-size:12px}
+.bl-marks{margin:6px 0 0;padding:0}
+.bl-marks li{gap:7px;padding:7px 0}
+.bl-marks li::before{font-size:12px}
+.bl-marks small{font-size:12px}
+.bl-story{padding:10px 0 2px}
+.bl-story p{padding:4px 0}
+
+body{line-height:1.42}h2{font-size:15px}section>h2,.hd{border-bottom-width:2px}
+.face{width:42px;height:42px}.face.lg{width:68px;height:68px}.fph .face{width:60px;height:60px}.offer{grid-template-columns:42px minmax(0,1fr)}
+.poster.empty{padding:12px 14px}.poster.empty .grow{flex:1 1 160px}
+.shell{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+nav button{min-height:48px;padding:4px 2px;font-size:11.5px;gap:1px}nav svg{width:20px;height:20px}nav i{top:2px;line-height:17px;min-width:17px;font-size:11px}
+.dock{bottom:calc(48px + env(safe-area-inset-bottom,0px));padding:6px 12px}.dock button{min-height:42px;font-size:15px}
+.top{padding:calc(6px + env(safe-area-inset-top,0px)) 12px 6px;height:calc(46px + env(safe-area-inset-top,0px))}
+.subs{top:calc(46px + env(safe-area-inset-top,0px))}.subs button{min-height:40px;padding:6px 4px;font-size:14px}.plan6{top:calc(87px + env(safe-area-inset-top,0px))}#toast{top:calc(54px + env(safe-area-inset-top,0px))}
+.fr small{line-height:20px}.mk i{line-height:26px;width:32px}.n{min-width:26px}.news p{grid-template-columns:40px minmax(0,1fr)}
+.lk{min-height:26px}.lk::after{height:40px}.bl-two canvas{height:230px}section>:is(h2,.hd)+:is(.f,.offer),section>:is(h2,.hd)+div>:is(.f,.offer):first-child{padding-top:2px}
+/* 아이폰은 16px 보다 작은 칸을 누르면 화면이 확대되므로 글자 넣는 칸만 그대로 */
+@supports(-webkit-touch-callout:none){input:not([type=range]),select,textarea{font-size:16px!important}}
+}

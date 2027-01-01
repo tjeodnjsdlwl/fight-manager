@@ -1,0 +1,21 @@
+/* 한 방 분석 */
+.rvw{position:relative;flex:1 0 200px;max-height:112vw;margin:auto 0;display:flex}
+.rv .rvw canvas{position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;margin:0}
+.hvo{position:absolute;inset:10px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.hvc{display:flex;gap:5px;flex-wrap:wrap}
+.hvc span{position:relative;padding:3px 9px 6px;border-radius:5px;font-size:14px;line-height:1.35;font-weight:700;color:#c9c9d0;background:rgba(18,18,25,.82);overflow:hidden;transition:color .25s}
+.hvc span::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:var(--w);background:#ff9a3c;transform:scaleX(0);transform-origin:0 50%;transition:transform .35s ease-out}
+.hvc .on{color:#fff}.hvc .on::after{transform:none}
+.hvn{align-self:center;padding:5px 12px;border-radius:5px;background:var(--red);color:#fff;font-size:16px;font-weight:700;line-height:1.35;opacity:0;transition:opacity .25s}.hvn.on{opacity:1}
+.hvk .seg button{flex:1;min-height:44px;background:#2c2c34;color:#fff}.hvk .seg button:hover{background:#44444f}.hvk .seg button[aria-pressed=true]{background:#fff;color:var(--ink)}.hvk .seg button[aria-busy]{opacity:.7}
+.hvs{min-height:21px;margin:4px 0 6px;font-size:14px;line-height:1.5;color:#d6d6dc;text-wrap:pretty}
+.hva{margin-top:8px}.hva .coach{margin:0;background:#22222b;font-size:16px;line-height:1.5;padding:10px 12px;text-wrap:pretty}.hva .coach b{color:var(--gold);margin-right:4px}
+.hva dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 0}.hva dl div{background:#17171d;border-radius:6px;padding:6px 10px}.hva dt{font-size:14px;line-height:1.35;color:#c9c9d0}.hva dd{margin:0;font-size:17px;font-weight:700;line-height:1.35}
+.rvb .hvr{color:inherit}
+@media(min-width:900px){.rv .rvb{max-width:1100px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px;align-items:start}.rvb .hvr{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.hvc span,.hvc span::after,.hvn{transition:none}}
+@media(max-width:760px){.rvc .seg{flex-basis:100%}.rvc .seg button{flex:1;padding:8px 6px}}
+/* 낮은 화면에서는 재생 단추를 코치 말보다 위에 */
+@media(max-width:899px) and (max-height:780px){.rv .rvb{display:flex;flex-direction:column}.rvb>div:not(.hvr){display:contents}.rvb .hva{order:1;margin-top:12px}.rvb .hvr{order:2}.rvb #rvr{width:100%}}
+/* 눕힌 휴대폰: 왼쪽 그림, 오른쪽 글과 단추 */
+@media(max-height:480px) and (orientation:landscape){.rv{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px 14px;overflow:hidden}.rv .rvt{grid-column:1/-1}.rv .rvt b{padding:3px 10px}.rv .rvw{max-height:none;margin:0;min-height:0}.rv .rvb{display:flex;flex-direction:column;align-items:stretch;max-width:none;margin:0;min-height:0;overflow:auto}.rvb>div:not(.hvr){display:contents}.rvb .hva{order:1;margin-top:10px}.rvb .hvr{order:2}.rvb #rvr{width:100%;margin:0;flex:none}.rvb .hva dl{grid-template-columns:minmax(0,1fr)}.rvb .hva dl div{display:flex;justify-content:space-between;gap:10px}.rvb .big{font-size:17px}.rvb .rvc{gap:8px}}
