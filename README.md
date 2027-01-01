@@ -10,3 +10,4 @@
 - 뼈와 근육: BodyParts3D, © The Database Center for Life Science, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 게임 몸에 맞게 고쳤습니다.
 - 움직임 기록: Open Motion Project by ACCAD/The Ohio State University, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). 게임 몸에 맞게 고쳤습니다.
 - 움직임 기록: mocap.cs.cmu.edu (NSF EIA-0196217). 게임 몸에 맞게 고쳤습니다.
+- 붙잡고 겨루는 자세: GrappleMap (github.com/Eelis/GrappleMap). 게임 몸에 맞게 고쳤습니다.
