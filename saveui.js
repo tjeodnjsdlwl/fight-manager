@@ -19,7 +19,7 @@ async function saveOpen(t) {
 }
 const atStr = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}시 ${String(d.getMinutes()).padStart(2, "0")}분`; };
 const loadBox = () => `<div class="row" style="margin:12px 0"><button data-act="loadclip">복사한 글자로 불러오기</button><button data-act="loadfile">파일로 불러오기</button></div><label for="paste">안 되면 이 칸을 길게 눌러 붙여 넣기</label><textarea id="paste" rows="2" autocomplete="off" spellcheck="false"></textarea>`;
-const saveView = () => `${cloudView()}<p class="sub">이 기기의 이 주소에 자동으로 저장돼요.${savedAt ? ` 마지막 저장: ${atStr(savedAt)}` : ""}</p><div class="row" style="margin:12px 0"><button data-act="copy">저장 글자 복사</button>${inFrame ? "" : `<button data-act="savefile">저장 파일 받기</button>`}<button data-act="newgame">처음부터 다시</button></div><h3 style="margin-top:18px">불러오기</h3>${loadBox()}`;
+const saveView = () => `${cloudView()}<p class="sub">${noSave() ? "이 기기에는 저장할 자리가 없어요. 저장 글자를 복사해 두세요." : "이 기기의 이 주소에 자동으로 저장돼요."}${savedAt && !noSave() ? ` 마지막 저장: ${atStr(savedAt)}` : ""}</p><div class="row" style="margin:12px 0"><button data-act="copy">저장 글자 복사</button>${inFrame ? "" : `<button data-act="savefile">저장 파일 받기</button>`}<button data-act="newgame">처음부터 다시</button></div><h3 style="margin-top:18px">불러오기</h3>${loadBox()}`;
 
 let loadG = null;
 const loadDone = () => { G = faceFix(bossFix(koFix(staffFix(buzzFix(loadG))))); loadG = null; mine(G).forEach(f => fitOffers(G, f)); done(false); toast("불러왔어요"); };

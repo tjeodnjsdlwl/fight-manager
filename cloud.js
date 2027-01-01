@@ -43,7 +43,7 @@ async function cloudOpen(code) {
   modal(`<h2>${esc(x.gym)}, ${dateStr(x.week)}</h2><p>이 저장으로 이어 할까요? 지금 이 기기에 있는 ${esc(now.gym)}, ${dateStr(now.week)} 기록은 여기서 지워져요.</p><div class="act"><button class="go" data-act="clopen" data-v="${code}">이어 하기</button><button data-act="close">그만두기</button></div>`);
 }
 const codeIn = t => { const m = /#s=([a-z2-9]{24})/.exec(t) || /^\s*([a-z2-9]{24})\s*$/.exec(t); return m && m[1]; };
-const cloudLine = () => clBad || (clMy && clMy.at ? `인터넷에도 저장됐어요. 마지막 ${atStr(clMy.at)}` : "곧 인터넷에도 저장돼요.");
+const cloudLine = () => clBad && noSave() ? "인터넷에도 이 기기에도 저장하지 못했어요. 저장 글자를 복사해 두세요." : clBad || (clMy && clMy.at ? `인터넷에도 저장됐어요. 마지막 ${atStr(clMy.at)}` : "곧 인터넷에도 저장돼요.");
 const cloudMark = () => { const e = $("#clline"); if (e) e.textContent = cloudLine(); document.querySelectorAll("[data-act=cllink]").forEach(b => b.disabled = !(clMy && clMy.ut)); };
 const cloudView = () => !cloudOn ? "" : `<p id="clline">${cloudLine()}</p><p class="sub">이어 하기 링크를 다른 기기에서 열면 하던 게임이 그대로 나와요. 링크를 아는 사람은 이 저장을 열고 바꿀 수 있으니 나만 쓰세요.</p><div class="row" style="margin:12px 0 16px"><button class="go" data-act="cllink" ${clMy && clMy.ut ? "" : "disabled"}>이어 하기 링크 복사</button>${appDone() ? "" : `<button data-act="appadd">홈 화면에 앱으로 두기</button>`}</div>`;
 const clCopy = t => { const old = () => { const a = document.createElement("textarea"); a.value = t; a.readOnly = true; a.style.cssText = "position:fixed;top:0;left:0;opacity:0"; document.body.append(a); a.select(); a.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand("copy"); } catch (e) { } a.remove(); toast(ok ? "링크를 복사했어요" : "복사하지 못했어요"); }; try { navigator.clipboard.writeText(t).then(() => toast("링크를 복사했어요"), old); } catch (e) { old(); } };
@@ -65,7 +65,7 @@ Object.assign(ACT, {
 });
 if (cloudOn) {
   document.addEventListener("visibilitychange", () => { if (document.hidden) { if (clDirty && !clBusy) { clearTimeout(clT); cloudPush(); } } else cloudCheck(); });
-  const c = codeIn(location.hash); addEventListener("hashchange", () => { const c = codeIn(location.hash); if (c && !(clMy && clMy.code === c)) cloudOpen(c).then(hashOff); });
+  addEventListener("hashchange", () => { const c = codeIn(location.hash); if (c && !(clMy && clMy.code === c)) cloudOpen(c).then(hashOff); });
   addEventListener("online", () => { if (clBad && clDirty) { clearTimeout(clT); cloudPush(); } });
-  if (c) Promise.resolve(cloudOpen(c)).then(hashOff); else cloudCheck(); try { if (load() && navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
+  /* 큰 칸을 읽은 뒤에 시작: 코드와 마지막 저장이 거기에만 있을 수 있다 */ bigReady.then(v => { if (!clMy && v && v.cl && CODE_RE.test(v.cl.code)) clMy = v.cl; const c = codeIn(location.hash); if (c) Promise.resolve(cloudOpen(c)).then(hashOff); else cloudCheck(); }); try { if (load() && navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
 }

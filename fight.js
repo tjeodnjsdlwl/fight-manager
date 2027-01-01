@@ -144,4 +144,4 @@ ACT.snd = v => { opt.snd = +v; saveOpt(); marks("snd", +v); if (!+v) { musicOff(
 ACT.home = () => { crowdOff(1.5); B = R = null; goTab("home"); done(false); };
 
 /* 시작 */
-G = faceFix(newGame(Math.random() * 1e9)); render(); requestAnimationFrame(loop);
+G = faceFix(newGame(Math.random() * 1e9)); render(); requestAnimationFrame(loop); /* 큰 칸에 더 나중 저장이 있으면 첫 화면에 「이어 하기」로 */ bigReady.then(() => { if (bigS && !G.gym) render(); });

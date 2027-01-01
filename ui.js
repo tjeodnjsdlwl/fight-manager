@@ -4,8 +4,21 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 let G = null, tab = "home", cur = null, stages = [], pickC = 0, gymName = "", draft = null, talk = null, showNew = false;
 const ACT = { ...BUILD_ACT }, CHG = {}; /* data-act · data-chg 이름 → 할 일 */
 let savedAt = 0; try { savedAt = +localStorage.getItem(KEY + "-at") || 0; } catch (e) { }
-const save = () => { faceFix(G); try { localStorage.setItem(KEY, JSON.stringify(G)); savedAt = Date.now(); localStorage.setItem(KEY + "-at", savedAt); } catch (e) { toast("이 브라우저에는 저장할 수 없어요. 체육관 화면에서 저장 글자를 복사해 두세요."); } cloudSoon(); };
-const load = () => { try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } };
+/* 저장은 두 곳에: 작은 칸(localStorage, 주소 전체가 5MB)과 큰 칸(indexedDB). 작은 칸이 차도 큰 칸에 남고, 열 때는 더 나중 것을 쓴다 */
+let bigDb = null, bigS = null, bigQ = null, bigBusy = false, bigBad = true, lsBad = false, failSaid = false;
+const bigOpen = () => new Promise(r => { try { const q = indexedDB.open(KEY, 1); q.onupgradeneeded = () => q.result.createObjectStore("s"); q.onsuccess = () => r(q.result); q.onerror = q.onblocked = () => r(null); setTimeout(() => r(null), 3000); } catch (e) { r(null); } });
+const bigReady = bigOpen().then(db => { bigDb = db; bigBad = !db; return db && new Promise(r => { try { const q = db.transaction("s").objectStore("s").get("save"); q.onsuccess = () => r(q.result || null); q.onerror = () => r(null); } catch (e) { r(null); } }); }).then(v => { if (v && v.s && v.at > savedAt) { bigS = v.s; savedAt = v.at; } if (bigQ) bigPut(); return v; });
+function bigPut(again) {
+  if (bigBusy || !bigQ) return; const x = bigQ, bad = () => { bigBusy = false; bigBad = true; /* 화면을 껐다 켜면 연결이 끊겨 있기도 하다: 한 번은 다시 연다 */ if (!again) bigOpen().then(db => { bigDb = db; bigQ ||= x; if (db) bigPut(1); else saveFail(); }); else saveFail(); };
+  if (!bigDb) { bad(); return; } bigBusy = true; bigQ = null;
+  try { const t = bigDb.transaction("s", "readwrite"); t.objectStore("s").put(x, "save"); t.oncomplete = () => { bigBusy = false; bigBad = false; /* 작은 칸의 묵은 저장은 치워 자리를 낸다 */ if (lsBad) try { localStorage.removeItem(KEY); } catch (e) { } bigPut(); }; t.onabort = bad; } catch (e) { bad(); }
+}
+const noSave = () => lsBad && bigBad, saveFail = () => { if (!noSave() || failSaid) return; failSaid = true; toast(typeof cloudOn !== "undefined" && cloudOn ? "이 기기에 저장할 자리가 없어 인터넷에만 저장해요" : "저장할 자리가 없어요. 저장 글자를 복사해 두세요"); };
+const save = () => {
+  faceFix(G); const s = JSON.stringify(G), at = Date.now(); try { localStorage.setItem(KEY, s); localStorage.setItem(KEY + "-at", at); lsBad = false; } catch (e) { lsBad = true; }
+  savedAt = at; bigS = lsBad ? s : null; bigQ = { s, at, cl: typeof clMy === "undefined" ? null : clMy }; bigReady.then(() => bigPut()); cloudSoon();
+};
+const load = () => { try { const s = bigS || localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } };
 let tt; const toast = s => { $("#toast").textContent = s; clearTimeout(tt); tt = setTimeout(() => $("#toast").textContent = "", 2800); };
 
 /* 부품 */
@@ -210,7 +223,7 @@ Object.assign(ACT, {
   grow() { G.money -= GYM[G.lv + 1].cost; G.lv++; news(G, `${G.gym}, ${j(GYM[G.lv].n, "으로/로")} 이사했습니다. 선수 자리가 ${GYM[G.lv].slot}명이 되었습니다.`, "체육관"); done(); },
   rename(v) { const f = F(G, +v); modal(`<h2>이름 바꾸기</h2><label for="rn" style="margin-top:12px">새 이름</label><input id="rn" maxlength="12" value="${esc(f.name)}"><div class="act"><button class="go" data-act="renameok" data-v="${v}">바꾸기</button><button data-act="close">그만두기</button></div>`); }, renameok(v) { const n = $("#rn").value.trim(); if (n) F(G, +v).name = n; done(); },
   newgame() { modal(`<h2>처음부터 다시 할까요?</h2><p>${esc(j(G.gym, "을/를"))} 닫고 다시 시작해요. 지금 체육관을 남기고 싶으면 저장 글자를 먼저 복사하세요.</p>${lifePick()}<div class="act"><button data-act="close">그만두기</button></div>`); },
-  reset() { try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + "-at"); savedAt = 0; } catch (e) { } G = faceFix(newGame(Math.random() * 1e9)); pickC = 0; gymName = ""; showNew = true; wcv = null; repN = 0; close(); render(); }
+  reset() { try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + "-at"); } catch (e) { } savedAt = 0; bigS = null; bigQ = { s: "", at: 0 }; bigReady.then(() => bigPut()); G = faceFix(newGame(Math.random() * 1e9)); pickC = 0; gymName = ""; showNew = true; wcv = null; repN = 0; close(); render(); }
 });
 Object.assign(CHG, {
   sp(v, e) { G.cand[+e.dataset.i].sp[0] = v; delete G.cand[+e.dataset.i].disc; pickC = +e.dataset.i; render(1); }, gym(v) { gymName = v; }, dname(v) { draft.name = v; }, dst(v) { draft.st = v; }, dwc(v) { draft.wc = +v; Object.assign(draft, { ...buildNew(+v), look: draft.look }); render(1); }, dbase(v) { draft.disc = v; render(1); }, dsp(v) { draft.sp = v; render(1); },
