@@ -1,5 +1,6 @@
 :root{color-scheme:light;--red:#c8202c;--blue:#2459d6;--ink:#17171a;--sub:#5b5b63;--line:#dcdce0;--soft:#f3f2f0;--gold:#ffcf33;--ok:#1f7a45;--bad:#b3202b}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;touch-action:manipulation}/* 빠르게 여러 번 눌러도 화면이 커지지 않게. 두 손가락 확대는 된다 */
+button,canvas{-webkit-user-select:none;user-select:none}
 html,body{height:100%}
 body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 "Pretendard Variable",Pretendard,system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
 h1,h2,h3,.big{font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;font-weight:800;line-height:1.25;letter-spacing:-.01em;margin:0}

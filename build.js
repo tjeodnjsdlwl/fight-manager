@@ -43,7 +43,7 @@ class FigView {
   step(dt) { this.st.step(dt); }
   draw() {
     const c = this.c, d = Math.min(devicePixelRatio || 1, 2), W = Math.round(c.clientWidth * d), H = Math.round(c.clientHeight * d); if (!W || !H) return; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-    const x = c.getContext("2d"), F = this.st.frame(), J = F[0], S = Math.min(H / 2.12, W / 1.1), gy = H - S * .14, look = this.st.look, g = x.createRadialGradient(W / 2, H * .4, 0, W / 2, H * .4, H * .7); g.addColorStop(0, "#474b5c"); g.addColorStop(1, "#1a1b23"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const x = c.getContext("2d"), F = Object.assign([], this.st.frame()) /* 아래에서 한 명만 남기므로 무대의 것은 그대로 둔다 */, J = F[0], S = Math.min(H / 2.12, W / 1.1), gy = H - S * .14, look = this.st.look, g = x.createRadialGradient(W / 2, H * .4, 0, W / 2, H * .4, H * .7); g.addColorStop(0, "#474b5c"); g.addColorStop(1, "#1a1b23"); x.fillStyle = g; x.fillRect(0, 0, W, H);
     x.fillStyle = "rgba(0,0,0,.35)"; x.beginPath(); x.ellipse(W / 2, gy + S * .02, S * .48, S * .07, 0, 0, 7); x.fill();
     F.length = 1; if (figOn !== 1) { if (figOn === 2) draw2d(x, W, H, F, { fig: 1, cam: J.pel[0], S, gy, look }); return; }
     const P0 = anatPose(J), o = J.pel, co = Math.cos(figYaw), si = Math.sin(figYaw), P = {}; for (const k in P0) { const p = P0[k], a = k === "face" ? p[0] : p[0] - o[0], z = k === "face" ? p[2] : p[2] - o[2]; P[k] = [a * co + z * si, p[1], z * co - a * si]; }
