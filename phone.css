@@ -183,6 +183,7 @@ h2{font-size:15px}
 .week select{min-height:45px;font-size:14px}
 .modal{padding:0}
 .sheet{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.fight .fw:has(.sheet){padding-bottom:0}
 .act{margin:12px -12px calc(-12px - env(safe-area-inset-bottom,0px))!important;padding:7px 12px calc(9px + env(safe-area-inset-bottom,0px))}
 .act button{min-height:42px}
 .heads{gap:6px;margin-top:12px}
@@ -625,7 +626,7 @@ body{line-height:1.42}h2{font-size:15px}section>h2,.hd{border-bottom-width:2px}
 nav button{min-height:48px;padding:4px 2px;font-size:11.5px;gap:1px}nav svg{width:20px;height:20px}nav i{top:2px;line-height:17px;min-width:17px;font-size:11px}
 .dock{bottom:calc(48px + env(safe-area-inset-bottom,0px));padding:6px 12px}.dock button{min-height:42px;font-size:15px}
 .top{padding:calc(6px + env(safe-area-inset-top,0px)) 12px 6px;height:calc(46px + env(safe-area-inset-top,0px))}
-.subs{top:calc(46px + env(safe-area-inset-top,0px))}.subs button{min-height:40px;padding:6px 4px;font-size:14px}.plan6{top:calc(87px + env(safe-area-inset-top,0px))}#toast{top:calc(54px + env(safe-area-inset-top,0px))}
+.subs{top:calc(46px + env(safe-area-inset-top,0px))}.subs button{min-height:40px;padding:6px 4px;font-size:14px}.plan6{top:calc(87px + env(safe-area-inset-top,0px))}#toast{top:calc(93px + env(safe-area-inset-top,0px))}
 .fr small{line-height:20px}.mk i{line-height:26px;width:32px}.n{min-width:26px}.news p{grid-template-columns:40px minmax(0,1fr)}
 .lk{min-height:26px}.lk::after{height:40px}.bl-two canvas{height:230px}section>:is(h2,.hd)+:is(.f,.offer),section>:is(h2,.hd)+div>:is(.f,.offer):first-child{padding-top:2px}
 /* 아이폰은 16px 보다 작은 칸을 누르면 화면이 확대되므로 글자 넣는 칸만 그대로 */

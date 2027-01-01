@@ -66,7 +66,7 @@ const flow = () => Object.values(weekly(G)).reduce((a, b) => a + b, 0);
 function shell() {
   const b = todayFight(G), soon = G.books.some(b => b.week > G.week + 1) || !G.books.length;
   return `<div class="shell"><nav aria-label="메뉴"><div class="logo">${esc(G.gym)}</div>${TABS.map(([k, n]) => `<button data-act="tab" data-v="${k}" ${tab === k ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}" fill="currentColor" fill-rule="evenodd"/></svg><span>${n}</span>${dot(k)}</button>`).join("")}</nav>
-  <div><div class="top"><div class="date">${dateStr(G.week)}<small>${b ? "오늘 경기가 있어요" : nextLine()}</small></div><div class="cash">${won(G.money)}<small>한 주 ${flow() >= 0 ? "+" : ""}${won(flow())}</small></div></div><main>${subBar()}${VIEW[page()]()}</main></div>
+  <div><div class="top"><div class="date">${dateStr(G.week)}<small>${b ? "오늘 경기가 있어요" : nextLine()}</small></div><div class="cash">${won(G.money)}<small>한 주 ${flow() >= 0 ? "+" : ""}${won(flow())}</small></div></div><main>${subBar()}${viewOf(page())}</main></div>
   <div class="dock">${b ? `<button class="go" data-act="today">경기장으로</button>` : `${soon ? `<button data-act="skip">${G.books.length ? "경기까지" : "여러 주"} 넘기기</button>` : ""}<button class="go" data-act="next">한 주 보내기</button>`}</div></div>`;
 }
 const nextLine = () => { const b = [...G.books].sort((a, b) => a.week - b.week)[0]; return b ? `${nameB(F(G, b.a))} 경기까지 ${b.week - G.week}주` : "잡힌 경기가 없어요"; };
@@ -170,13 +170,20 @@ const gameOver = () => { jobClose(G); save(); const L = jobCards(); modal(`<h2>$
 
 /* 그리기 */
 function mount() { shots(); if (document.querySelector("[data-act=copy]")) savePack(); document.querySelectorAll("canvas[data-stage]").forEach(c => { if (c._s) return; const [a, b] = c.dataset.stage.split(",").map(n => F(G, +n)); c._s = new Stage(c, a, b); if (c.dataset.near) c._s.place([[-.34, 0], [.34, 0]], 0); else c._s.rp = fpIdle(c._s); stages.push(c); }); figMount(); blMount(); kbPaint(); const t = $("#cv-title"); if (t && !t._s) { t._s = new Stage(t, G.cand[0], G.cand[1]); t._s.demo = 1; t._s.rp = new Replay(t._s, demoActs.map(([s, who, c, on]) => ({ s, who, c, on, f: .7 })), fpStay(t._s, 20.6)); stages.push(t); } }
-function render(keep) { const y = scrollY, id = document.activeElement && document.activeElement.id; stages = []; app.innerHTML = G.gym ? shell() : titleView(); mount(); if (keep) { scrollTo(0, y); const e = id && document.getElementById(id); e && e.focus({ preventScroll: true }); } else scrollTo(0, 0); }
+/* 휴대폰과 태블릿은 페이지가 아니라 #app 안쪽만 움직인다. 페이지가 움직이면 사파리의 주소 막대가 접히면서 맨 아래 메뉴의 첫 누름을 가져간다 */
+const scr = () => getComputedStyle(app).position === "fixed" ? app : document.scrollingElement;
+/* 글자를 치고 나면 아이폰이 화면을 밀어 둔 채로 두어 보이는 자리와 눌리는 자리가 어긋난다. 제자리로 돌린다 */
+const unpan = () => { if (scr() === app && (scrollY || window.visualViewport && visualViewport.offsetTop > 0) && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) window.scrollTo(0, 0); };
+document.addEventListener("focusout", () => [60, 350, 700].forEach(t => setTimeout(unpan, t))); if (window.visualViewport) visualViewport.addEventListener("resize", () => setTimeout(unpan, 60));
+/* 화면 하나가 탈이 나도 메뉴는 눌리고, 무슨 일인지 보이게 */
+const viewOf = p => { try { return VIEW[p](); } catch (e) { console.error(e); return `<section><h2>이 화면을 열지 못했어요</h2><p>게임 파일이 덜 받아졌을 수 있어요. 저장은 그대로 있으니 다시 열어 주세요.</p><p class="sub" style="margin:8px 0 14px">${esc(String(e.message || e)).slice(0, 120)}</p><button class="go" data-act="again">다시 열기</button></section>`; } };
+function render(keep) { const y = scr().scrollTop, id = document.activeElement && document.activeElement.id; stages = []; app.innerHTML = G.gym ? shell() : titleView(); mount(); if (keep) { scr().scrollTop = y; const e = id && document.getElementById(id); e && e.focus({ preventScroll: true }); } else scr().scrollTop = 0; }
 const still = matchMedia("(prefers-reduced-motion:reduce)").matches; let lt = 0;
 function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - lt) / 1000 || 0); lt = t; stages = stages.filter(c => c.isConnected); if (!document.querySelector(".fight")) stages.forEach(c => { /* 그림 하나가 탈이 나도 다른 그림은 계속 움직인다 */ try { const s = c._s; if (!still) { if (s.rp) { s.rp.step(dt); if (s.demo && s.rp.s > 20.5) { s.rp.s = 0; s.rp.i = 0; } } else s.step(dt); } s.draw(dt); } catch (e) { if (!c._bad) { c._bad = 1; console.error(e); } } }); }
 const done = (keep = true) => { save(); if (G.over) { render(); gameOver(); return; } render(keep); if (!askNext()) close(); };
 
 Object.assign(ACT, {
-  tab(v) { goTab(v); render(); }, campgo(v) { cur = +v; goTab("camp"); render(); }, who(v) { cur = +v; render(1); }, open(v, e) { const f = F(G, +v); if (f.mine) { cur = f.id; goTab("info"); close(); render(); } else profile(f, e); }, close,
+  tab(v) { goTab(v); render(); }, again() { location.reload(); }, campgo(v) { cur = +v; goTab("camp"); render(); }, who(v) { cur = +v; render(1); }, open(v, e) { const f = F(G, +v); if (f.mine) { cur = f.id; goTab("info"); close(); render(); } else profile(f, e); }, close,
   continue() { G = faceFix(bossFix(koFix(staffFix(buzzFix(load()))))); mine(G).forEach(f => fitOffers(G, f)); render(); if (G.over) gameOver(); else askNext(); }, shownew() { showNew = true; render(1); }, reroll() { if (G.past) newCands(G); else G = newGame(Math.random() * 1e9); faceFix(G); pickC = 0; render(1); },
   cand(v) { pickC = +v; draft = null; render(1); }, candinfo(v) { const f = G.cand[+v]; modal(`<h2>${esc(f.name)}</h2><p class="sub" style="margin-bottom:14px">${typeOf(f)}. 능력치 총합은 세 명 모두 411 안팎으로 같아요.</p>${attrs(f)}<div class="act"><button data-act="close">닫기</button></div>`, 1); },
   make() { draft = draft ? null : { name: "", st: "오소독스", sp: "", at: Object.fromEntries(ATTRS.map(k => [k, 9])), ...buildNew(1) }; render(1); }, dplus(v, e) { draft.at[e.dataset.k]++; render(1); }, dminus(v, e) { draft.at[e.dataset.k]--; render(1); },
