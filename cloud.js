@@ -39,9 +39,11 @@ async function cloudTake(code, say) {
 }
 /* tell = 사람이 직접 붙여 넣음: 같은 저장이어도 조용히 끝내지 않고 꼭 결과를 보인다 */
 async function cloudOpen(code, tell) {
-  const now = clHas() ? G : load(); if (!tell && clMy && clMy.code === code) { clLook = 0; if (!now) return cloudTake(code); return cloudCheck(); } if (!now) return cloudTake(code);
-  let x; try { x = await cloudGet(code, 1); } catch (e) { toast("저장을 불러오지 못했어요. 인터넷 연결을 확인해 주세요."); return; } if (!x) { toast("이 링크의 저장을 찾지 못했어요"); return; }
-  toast(""); if (clMy && clMy.code === code && x.ut === clMy.ut && now.week >= x.week) { if (!clHas()) { loadG = now; loadDone(); } else { close(); toast("지금 하고 있는 게임이 그 저장이에요"); } return; }
+  const now = clHas() ? G : load(), same = !!clMy && clMy.code === code; if (!now) return cloudTake(code);
+  /* 이 기기에 그 저장이 그대로 있으면 첫 화면에 세워 두지 않고 바로 게임으로 들어간다. 인터넷이 끊겨도 */
+  const here = () => { if (!clHas()) { loadG = now; loadDone(); } else if (tell) { close(); toast("지금 하고 있는 게임이 그 저장이에요"); } };
+  let x; try { x = await cloudGet(code, 1); } catch (e) { if (same) here(); else toast("저장을 불러오지 못했어요. 인터넷 연결을 확인해 주세요."); return; } if (!x) { if (same) here(); else toast("이 링크의 저장을 찾지 못했어요"); return; }
+  toast(""); if (same) { if (x.ut === clMy.ut && now.week >= x.week) { here(); return; } if (x.ut !== clMy.ut && !clDirty && !clMy.d) return cloudTake(code); }
   modal(`<h2>${esc(x.gym)}, ${dateStr(x.week)}</h2><p>이 저장으로 이어 할까요? 지금 이 기기에 있는 ${esc(now.gym)}, ${dateStr(now.week)} 기록은 여기서 지워져요.</p><div class="act"><button class="go" data-act="clopen" data-v="${code}">이어 하기</button><button data-act="close">그만두기</button></div>`);
 }
 const codeIn = t => { const m = /#s=([a-z2-9]{24})/.exec(t) || /^\s*([a-z2-9]{24})\s*$/.exec(t); return m && m[1]; };
