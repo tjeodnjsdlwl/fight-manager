@@ -3,7 +3,8 @@ const KEY = "fight-manager-1", $ = s => document.querySelector(s), app = $("#app
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 let G = null, tab = "home", cur = null, stages = [], pickC = 0, gymName = "", draft = null, talk = null, showNew = false;
 const ACT = { ...BUILD_ACT }, CHG = {}; /* data-act · data-chg 이름 → 할 일 */
-const save = () => { faceFix(G); try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) { toast("이 브라우저에는 저장할 수 없어요. 체육관 화면에서 저장 글자를 복사해 두세요."); } };
+let savedAt = 0; try { savedAt = +localStorage.getItem(KEY + "-at") || 0; } catch (e) { }
+const save = () => { faceFix(G); try { localStorage.setItem(KEY, JSON.stringify(G)); savedAt = Date.now(); localStorage.setItem(KEY + "-at", savedAt); } catch (e) { toast("이 브라우저에는 저장할 수 없어요. 체육관 화면에서 저장 글자를 복사해 두세요."); } };
 const load = () => { try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } };
 let tt; const toast = s => { $("#toast").textContent = s; clearTimeout(tt); tt = setTimeout(() => $("#toast").textContent = "", 2800); };
 
@@ -33,7 +34,8 @@ const bodyInfo = f => kv("자세", `${f.st}${f.mine || f.know > 40 ? `, 강한 �
 function titleView() {
   const old = load(), c = G.cand;
   return `<div class="title"><div class="stage"><canvas id="cv-title" aria-label="두 선수가 케이지에서 싸우는 장면"></canvas><div><h1>격투 매니저</h1><p>선수 한 명으로 시작해 챔피언을 만드는 체육관 이야기</p></div></div>
- <div class="in">${old && !showNew ? `<div class="row" style="margin-bottom:26px"><button class="go" data-act="continue">이어 하기: ${esc(old.gym)}, ${dateStr(old.week)}</button><button data-act="shownew">새로 시작</button></div>` : `
+ <div class="in">${old && !showNew ? `<div class="row" style="margin-bottom:26px"><button class="go" data-act="continue">이어 하기: ${esc(old.gym)}, ${dateStr(old.week)}</button><button data-act="shownew">새로 시작</button><button data-act="loadopen">저장 불러오기</button></div>` : `
+ <div class="row" style="margin-bottom:18px"><button data-act="loadopen">하던 게임 불러오기</button></div>
  <h2>체육관 문을 연 첫날, 세 명이 찾아왔습니다</h2><p class="sub">한 명만 받을 수 있어요. 못 받은 선수는 나중에 상대로 만날 수 있어요.</p>
  <div class="heads" role="group" aria-label="후보 고르기">${c.map((f, i) => `<button data-act="cand" data-v="${i}" aria-pressed="${!draft && pickC === i}">${face({ ...f, mine: true })}<b>${esc(f.name)}</b><small>${f.style}</small><small>오버롤 ${ovS(f)}</small></button>`).join("")}</div>
  <div class="cands" ${draft ? "data-draft" : ""}>${c.map((f, i) => `<div class="cand" data-on="${pickC === i}"><div class="row">${face({ ...f, mine: true }, 1)}<div class="grow"><h3 style="font-size:18px">${esc(f.name)}</h3><p class="sub">${f.age}세, ${f.town} 출신</p><span class="tag r">${f.style}</span></div>${ovB(f, 1)}</div>
@@ -125,7 +127,7 @@ const VIEW = {
     ${H > 2 ? `<svg viewBox="0 20 600 134" role="img" aria-label="지난 ${H}주 가진 돈" style="margin-top:18px;width:100%"><path d="M0 150H600" stroke="#17171a" stroke-width="2"/><path d="M0 150${I.map((v, i) => `L${i * 600 / (H - 1)} ${150 - Math.max(0, v) / mx * 120}`).join("")}L600 150Z" fill="#f3c9cc"/><path d="M${I.map((v, i) => `${i * 600 / (H - 1)} ${150 - Math.max(0, v) / mx * 120}`).join("L")}" fill="none" stroke="#c8202c" stroke-width="4"/></svg><p class="sub">지난 ${H}주 가진 돈, 가장 많을 때 ${won(mx)}</p>` : ""}</section></div>
     <div><section><h2>감독 기록</h2>${kv("통산", `${G.total.w}승 ${G.total.l}패${G.total.d ? ` ${G.total.d}무` : ""}`)}${kv("대회 밤 상", G.total.awards + "개")}${mine(G).filter(f => isChamp(G, f)).map(f => kv("벨트", `${wcName(f)} ${nameB(f)}`)).join("")}</section>${shelf()}
     ${G.hall.length ? `<section><h2>은퇴한 제자</h2>${G.hall.map(h => kv(`${nameB(F(G, h.f), h.n, ",")} ${h.y}년차 은퇴`, `${h.w}승 ${h.l}패, 최고 ${h.best}`)).join("")}</section>` : ""}
-    <section><h2>소리</h2><p class="sub" style="margin-bottom:10px">타격음, 공, 관중, 등장 음악이 나와요.</p>${sndSeg()}</section><section><h2>저장</h2><p class="sub">이 브라우저에 자동으로 저장돼요. 다른 기기로 옮기려면 저장 글자를 복사해 붙여 넣으세요.</p><div class="row" style="margin:12px 0"><button data-act="copy">저장 글자 복사</button><button data-act="newgame">처음부터 다시</button></div><label for="paste">저장 글자 붙여 넣기</label><textarea id="paste" rows="2"></textarea><button data-act="paste" style="margin-top:8px">불러오기</button></section><p class="sub" lang="en" style="margin-top:20px">The data used in this project was obtained from mocap.cs.cmu.edu.</p></div></div>`;
+    <section><h2>소리</h2><p class="sub" style="margin-bottom:10px">타격음, 공, 관중, 등장 음악이 나와요.</p>${sndSeg()}</section><section><h2>저장</h2>${saveView()}</section><p class="sub" lang="en" style="margin-top:20px">The data used in this project was obtained from mocap.cs.cmu.edu.</p></div></div>`;
   }
 };
 /* 홈 맨 위: 지금 할 일 */
@@ -167,7 +169,7 @@ function askNext() {
 const gameOver = () => modal(`<h2>${esc(G.gym)} 문을 닫습니다</h2><p>${dateStr(G.week)}까지 ${G.total.w}승 ${G.total.l}패. 다시 시작하면 다른 후보들이 찾아와요.</p><div class="act"><button class="go" data-act="reset">새 체육관 열기</button></div>`);
 
 /* 그리기 */
-function mount() { shots(); document.querySelectorAll("canvas[data-stage]").forEach(c => { if (c._s) return; const [a, b] = c.dataset.stage.split(",").map(n => F(G, +n)); c._s = new Stage(c, a, b); if (c.dataset.near) c._s.place([[-.34, 0], [.34, 0]], 0); else c._s.rp = fpIdle(c._s); stages.push(c); }); figMount(); blMount(); kbPaint(); const t = $("#cv-title"); if (t && !t._s) { t._s = new Stage(t, G.cand[0], G.cand[1]); t._s.demo = 1; t._s.rp = new Replay(t._s, demoActs.map(([s, who, c, on]) => ({ s, who, c, on, f: .7 })), fpStay(t._s, 20.6)); stages.push(t); } }
+function mount() { shots(); if (document.querySelector("[data-act=copy]")) savePack(); document.querySelectorAll("canvas[data-stage]").forEach(c => { if (c._s) return; const [a, b] = c.dataset.stage.split(",").map(n => F(G, +n)); c._s = new Stage(c, a, b); if (c.dataset.near) c._s.place([[-.34, 0], [.34, 0]], 0); else c._s.rp = fpIdle(c._s); stages.push(c); }); figMount(); blMount(); kbPaint(); const t = $("#cv-title"); if (t && !t._s) { t._s = new Stage(t, G.cand[0], G.cand[1]); t._s.demo = 1; t._s.rp = new Replay(t._s, demoActs.map(([s, who, c, on]) => ({ s, who, c, on, f: .7 })), fpStay(t._s, 20.6)); stages.push(t); } }
 function render(keep) { const y = scrollY, id = document.activeElement && document.activeElement.id; stages = []; app.innerHTML = G.gym ? shell() : titleView(); mount(); if (keep) { scrollTo(0, y); const e = id && document.getElementById(id); e && e.focus({ preventScroll: true }); } else scrollTo(0, 0); }
 const still = matchMedia("(prefers-reduced-motion:reduce)").matches; let lt = 0;
 function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - lt) / 1000 || 0); lt = t; stages = stages.filter(c => c.isConnected); if (!document.querySelector(".fight")) stages.forEach(c => { /* 그림 하나가 탈이 나도 다른 그림은 계속 움직인다 */ try { const s = c._s; if (!still) { if (s.rp) { s.rp.step(dt); if (s.demo && s.rp.s > 20.5) { s.rp.s = 0; s.rp.i = 0; } } else s.step(dt); } s.draw(dt); } catch (e) { if (!c._bad) { c._bad = 1; console.error(e); } } }); }
@@ -200,10 +202,8 @@ Object.assign(ACT, {
   loan() { G.ask.shift(); takeLoan(G); done(); }, retire(v) { const a = G.ask.shift(), f = F(G, a.f); if (+v) { retire(G, f); news(G, `${j(f.name, "이/가")} 글러브를 벗었습니다. ${rec(f)}`, "은퇴", f.id); } else f.trust = clamp(f.trust + 5, 0, 100); done(); },
   grow() { G.money -= GYM[G.lv + 1].cost; G.lv++; news(G, `${G.gym}, ${j(GYM[G.lv].n, "으로/로")} 이사했습니다. 선수 자리가 ${GYM[G.lv].slot}명이 되었습니다.`, "체육관"); done(); },
   rename(v) { const f = F(G, +v); modal(`<h2>이름 바꾸기</h2><label for="rn" style="margin-top:12px">새 이름</label><input id="rn" maxlength="12" value="${esc(f.name)}"><div class="act"><button class="go" data-act="renameok" data-v="${v}">바꾸기</button><button data-act="close">그만두기</button></div>`); }, renameok(v) { const n = $("#rn").value.trim(); if (n) F(G, +v).name = n; done(); },
-  copy() { navigator.clipboard.writeText(btoa(unescape(encodeURIComponent(JSON.stringify(G))))).then(() => toast("복사했어요"), () => toast("복사하지 못했어요")); },
-  paste() { try { const g = JSON.parse(decodeURIComponent(escape(atob($("#paste").value.trim())))); if (!g.fs || !g.gym) throw 0; G = faceFix(bossFix(koFix(staffFix(buzzFix(g))))); mine(G).forEach(f => fitOffers(G, f)); done(false); toast("불러왔어요"); } catch (e) { toast("저장 글자가 맞지 않아요"); } },
   newgame() { modal(`<h2>처음부터 다시 할까요?</h2><p>${esc(G.gym)}의 기록이 지워져요. 남기고 싶으면 저장 글자를 먼저 복사하세요.</p><div class="act"><button class="go" data-act="reset">지우고 새로 시작</button><button data-act="close">그만두기</button></div>`); },
-  reset() { try { localStorage.removeItem(KEY); } catch (e) { } G = faceFix(newGame(Math.random() * 1e9)); pickC = 0; gymName = ""; showNew = true; wcv = null; repN = 0; close(); render(); }
+  reset() { try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + "-at"); savedAt = 0; } catch (e) { } G = faceFix(newGame(Math.random() * 1e9)); pickC = 0; gymName = ""; showNew = true; wcv = null; repN = 0; close(); render(); }
 });
 Object.assign(CHG, {
   sp(v, e) { G.cand[+e.dataset.i].sp[0] = v; delete G.cand[+e.dataset.i].disc; pickC = +e.dataset.i; render(1); }, gym(v) { gymName = v; }, dname(v) { draft.name = v; }, dst(v) { draft.st = v; }, dwc(v) { draft.wc = +v; Object.assign(draft, { ...buildNew(+v), look: draft.look }); render(1); }, dbase(v) { draft.disc = v; render(1); }, dsp(v) { draft.sp = v; render(1); },
