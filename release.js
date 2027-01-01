@@ -10,7 +10,7 @@ const CUT = (() => {
   const fee = (G, f) => Math.round(f.left * purseOf(G, f, f, 0) * (1 - f.share / 100) * .3 / 10) * 10, care = f => Math.min(300, hurt(f) * 10);
   /* 남은 식구들 사기: 믿음이 깊던 선수, 오래 있던 선수, 다친 선수를 내보낼수록 크게 떨어진다 */
   const mood = (G, f) => f.tm.includes("안하무인") && !hurt(f) ? 3 : -Math.round(clamp(2 + Math.max(0, f.trust - 40) / 12 + (G.week - f.joined > 52 ? 2 : 0) + (hurt(f) ? 4 : 0), 2, 14));
-  const block = (G, f) => busy(G, f.id) ? "경기가 잡혀 있어 지금은 내보낼 수 없어요" : mine(G).length < 2 ? "선수가 한 명뿐이라 새 선수를 먼저 데려와야 해요" : G.money < fee(G, f) + care(f) ? `위약금 ${won(fee(G, f) + care(f))}이 모자라요` : "";
+  const block = (G, f) => busy(G, f.id) ? "경기가 잡혀 있어 지금은 내보낼 수 없어요" : G.money < fee(G, f) + care(f) ? `위약금 ${won(fee(G, f) + care(f))}이 모자라요` : "";
   function go(G, f) {
     if (!f.mine || block(G, f)) return null; const pay = fee(G, f) + care(f), m = mood(G, f), say = LINE[voiceOf(f)][hurt(f) ? 2 : f.trust < 45 ? 1 : 0];
     G.money -= pay; G.ask = G.ask.filter(a => a.f !== f.id); f.camp = false; f.cut = G.week; f.ex = G.gym; f.trust = Math.max(0, f.trust - 30); leave(G, f);
@@ -21,13 +21,14 @@ const CUT = (() => {
 })();
 Object.assign(ACT, {
   cut(v) {
-    const f = F(G, v); if (!f || !f.mine || CUT.block(G, f)) return; const a = CUT.fee(G, f), c = CUT.care(f), m = CUT.mood(G, f), D = dealsOf(f), sup = weekly(G)["선수 지원비"], rest = -(f.org === 2 ? 40 + Math.round(f.pop / 3) : f.org ? 12 + Math.round(f.pop / 5) : 2);
+    const f = F(G, +v); if (!f || !f.mine || CUT.block(G, f)) return; const a = CUT.fee(G, f), c = CUT.care(f), m = CUT.mood(G, f), solo = mine(G).length < 2, D = dealsOf(f), rest = -(f.org === 2 ? 40 + Math.round(f.pop / 3) : f.org ? 12 + Math.round(f.pop / 5) : 2);
     modal(`<div class="row" style="align-items:center;gap:14px">${face(f)}<div class="grow"><h2>${j(esc(f.name), "을/를")} 내보낼까요?</h2><p class="sub">${typeOf(f)}, ${rec(f)}, 오버롤 ${ovS(f)}</p></div></div>
-    ${kv("위약금", `${won(a)} (남은 ${f.left}경기)`, a ? "dn" : "")}${c ? kv("남은 치료비", `${won(c)} (${CUT.hurt(f)}주)`, "dn") : ""}${kv("내보낸 뒤 남는 돈", won(G.money - a - c))}${kv("남은 선수들 사기", `${m > 0 ? "+" : ""}${m}`, m > 0 ? "up" : "dn")}${D.length ? kv("끊기는 후원", `${D.length}곳`, "dn") : ""}${kv("매주 아끼는 지원비", won(-rest), "up")}${isChamp(G, f) ? kv("챔피언 벨트", "선수가 가지고 떠나요", "dn") : ""}
+    ${kv("위약금", `${won(a)} (남은 ${f.left}경기)`, a ? "dn" : "")}${c ? kv("남은 치료비", `${won(c)} (${CUT.hurt(f)}주)`, "dn") : ""}${kv("내보낸 뒤 남는 돈", won(G.money - a - c))}${solo ? kv("남는 선수", "0명, 바로 새 선수를 찾아야 해요", "dn") : kv("남은 선수들 사기", `${m > 0 ? "+" : ""}${m}`, m > 0 ? "up" : "dn")}${D.length ? kv("끊기는 후원", `${D.length}곳`, "dn") : ""}${kv("매주 아끼는 지원비", won(-rest), "up")}${isChamp(G, f) ? kv("챔피언 벨트", "선수가 가지고 떠나요", "dn") : ""}
     <p class="sub" style="margin-top:10px">다른 체육관으로 가거나 소속 없이 남고, 나중에 상대로 만날 수 있어요. 되돌릴 수 없어요.</p><div class="act"><button data-act="cutok" data-v="${f.id}">방출하기</button><button class="go" data-act="close">그대로 둔다</button></div>`);
   },
+  cutnew() { close(); goTab("scout"); render(); },
   cutok(v) {
-    const f = F(G, v), r = f && CUT.go(G, f); if (!r) return; sel = null; close(); tab = tab; done(false);
-    modal(`<div class="row" style="align-items:center;gap:14px">${face(f)}<div class="grow"><h2>${esc(f.name)}</h2><p>“${r.say}”</p></div></div>${kv("나간 돈", won(r.pay))}${kv("남은 선수들 사기", `${r.m > 0 ? "+" : ""}${r.m}`, r.m > 0 ? "up" : "dn")}${kv("새 소속", f.gym && gymOf(G, f) ? esc(gymOf(G, f).n || gymOf(G, f).name || "다른 체육관") : "소속 없음")}<div class="act"><button class="go" data-act="close">알겠어요</button></div>`);
+    const f = F(G, +v), r = f && CUT.go(G, f); if (!r) return; close(); done(false);
+    modal(`<div class="row" style="align-items:center;gap:14px">${face(f)}<div class="grow"><h2>${esc(f.name)}</h2><p>“${r.say}”</p></div></div>${kv("나간 돈", won(r.pay))}${mine(G).length ? kv("남은 선수들 사기", `${r.m > 0 ? "+" : ""}${r.m}`, r.m > 0 ? "up" : "dn") : ""}${kv("새 소속", f.gym && gymOf(G, f) ? esc(gymOf(G, f).n) : "소속 없음")}<div class="act">${mine(G).length ? "" : `<button class="go" data-act="cutnew">새 선수 찾기</button>`}<button ${mine(G).length ? `class="go"` : ""} data-act="close">${mine(G).length ? "알겠어요" : "나중에"}</button></div>`);
   }
 });

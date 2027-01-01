@@ -31,5 +31,5 @@ Object.assign(ACT, {
 /* 선수 기록 창 */
 function foeCard(f) {
   const left = {}; (f.old || []).forEach(o => { for (const k in o.left || {}) left[k] = (left[k] || 0) + o.left[k]; }); const T = (G.hurtT || { by: {} }).by[f.id], E = (G.hurt || []).filter(e => e.f === f.id).slice(0, 3);
-  return `${f.ex ? kv("예전 소속", `${esc(f.ex)} (우리 제자)`) : ""}${f.inj.length && !f.retired ? kv("지금 부상", f.inj.map(i => `${injName(i)}, ${i.weeks}주`).join("<br>"), "dn") : ""}${Object.keys(left).length ? kv("평생 남은 손상", fxStr(left), "dn") : ""}${T ? kv("상대에게 입힌 부상", `${T.n}번, ${T.wk}주${T.ret ? `, 은퇴 ${T.ret}명` : ""}`) : ""}${E.length ? `<h3>우리와 싸우다 다친 기록</h3>${E.map(e => kv(`${dateStr(e.w)} ${esc(e.bn)}전`, `${e.L.length ? injName(e.L[0]) : "KO 회복"}, ${e.wk}주<br>${foeStat(e)[0]}`)).join("")}` : ""}`;
+  return `${f.ex ? kv("예전 소속", `${esc(f.ex)} (우리 제자)`) : ""}${f.cut ? kv("우리가 방출한 날", dateStr(f.cut)) : ""}${f.inj.length && !f.retired ? kv("지금 부상", f.inj.map(i => `${injName(i)}, ${i.weeks}주`).join("<br>"), "dn") : ""}${Object.keys(left).length ? kv("평생 남은 손상", fxStr(left), "dn") : ""}${T ? kv("상대에게 입힌 부상", `${T.n}번, ${T.wk}주${T.ret ? `, 은퇴 ${T.ret}명` : ""}`) : ""}${E.length ? `<h3>우리와 싸우다 다친 기록</h3>${E.map(e => kv(`${dateStr(e.w)} ${esc(e.bn)}전`, `${e.L.length ? injName(e.L[0]) : "KO 회복"}, ${e.wk}주<br>${foeStat(e)[0]}`)).join("")}` : ""}`;
 }

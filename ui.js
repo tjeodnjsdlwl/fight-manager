@@ -108,13 +108,13 @@ const VIEW = {
     const f = me(); if (!f) return none;
     return `${who()}<section><div class="row" style="align-items:center;gap:18px">${face(f, 1)}<div class="grow who"><h1 style="font-size:22px">${esc(f.name)}</h1><p>${f.age}세, ${f.town} 출신. ${typeOf(f)}</p>${nickInfo(f)}<p class="row" style="margin-top:6px"><span class="tag b">${rankStr(G, f)}</span><span>${rec(f)} (KO ${f.ko}, 서브미션 ${f.sub})</span>${status(f)}</p></div>${ovB(f, 1)}<button data-act="rename" data-v="${f.id}">이름 바꾸기</button></div></section>
     <section><div class="hd"><h2>능력치</h2><span class="sub">총합 ${Math.floor(sumAt(f))}${f.sp ? ` + 특기 ${Math.floor(f.sp[1])}` : ""}. 초록과 빨강 숫자는 특성과 부상 때문에 바뀐 값이에요</span></div>${attrs(f)}</section>
-    <section><h2>특성</h2>${traits(f)}</section>`;
+    <section><h2>특성</h2>${traits(f)}</section>${CUT.view(f)}`;
   },
   body() {
     const f = me(); if (!f) return none;
     return `${who()}${f.inj.length ? `<section><h2>회복 엑스레이</h2>${f.inj.map((i, n) => xrayView(f, i, n)).join("")}</section>` : ""}<div class="cols"><div>${lookView(f)}${recPart(f)}</div>
     <div><section><h2>몸과 자세</h2>${kv("출신 종목", baseOf(f))}<p class="sub">${BASE[baseOf(f)].d}</p>${bodyInfo(f)}${kv("지금 몸무게", `${f.kg.toFixed(1)}kg (한계 ${limitOf(f)}kg)`)}</section>${wcView(f)}
-    ${moodView(f)}<section><h2>상태</h2>${kv("오버롤", ovS(f))}${kv("코치가 본 잠재력", stars(potStar(f)))}${kv("인기", Math.round(f.pop))}${kv("SNS 말투", VOICE[voiceOf(f)])}${kv("계약", `체육관 몫 ${f.share}%, ${f.left}경기 남음`)}</section>
+    ${moodView(f)}<section><h2>상태</h2>${kv("오버롤", ovS(f))}${kv("코치가 본 잠재력", stars(potStar(f)))}${kv("인기", Math.round(f.pop))}${kv("SNS 말투", VOICE[voiceOf(f)])}</section>
     ${koRows(f) ? `<section><h2>KO 회복</h2>${koRows(f)}</section>` : ""}<section><h2>다운</h2>${kv("통산 다운당한 횟수", `${f.kd}번 (5번마다 맷집 -1)`)}</section></div></div>${markView(f)}`;
   },
   train() {
