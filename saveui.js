@@ -11,20 +11,22 @@ async function savePack() {
   try { t = "FM1." + b64(await through(raw, new CompressionStream("deflate-raw"))); } catch (e) { t = b64(raw); }
   if (n === packN) packTxt = t; return t;
 }
+/* 밖에서 온 저장의 글자에 섞인 꺾쇠와 따옴표는 화면을 그리는 말로 읽히지 않게 바꾼다 */
+function saveClean(x) { const fix = s => /[<>"]/.test(s) ? s.replace(/</g, "‹").replace(/>/g, "›").replace(/"/g, "”") : s; if (typeof x === "string") return fix(x); if (x && typeof x === "object") for (const k of Object.keys(x)) { const v = saveClean(x[k]), q = fix(k); if (q !== k) delete x[k]; x[q] = v; } return x; }
 async function saveOpen(t) {
   t = t.replace(/\s+/g, ""); const u = t.startsWith("FM1.") ? await through(unb64(t.slice(4)), new DecompressionStream("deflate-raw")) : unb64(t);
-  const g = JSON.parse(new TextDecoder().decode(u)); if (!g.fs || !g.gym) throw 0; return g;
+  const g = JSON.parse(new TextDecoder().decode(u)); if (!g.fs || !g.gym) throw 0; return saveClean(g);
 }
 const atStr = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}시 ${String(d.getMinutes()).padStart(2, "0")}분`; };
 const loadBox = () => `<div class="row" style="margin:12px 0"><button data-act="loadclip">복사한 글자로 불러오기</button><button data-act="loadfile">파일로 불러오기</button></div><label for="paste">안 되면 이 칸을 길게 눌러 붙여 넣기</label><textarea id="paste" rows="2" autocomplete="off" spellcheck="false"></textarea>`;
-const saveView = () => `<p class="sub">이 기기의 이 주소에 자동으로 저장돼요.${savedAt ? ` 마지막 저장: ${atStr(savedAt)}` : ""}</p><div class="row" style="margin:12px 0"><button data-act="copy">저장 글자 복사</button>${inFrame ? "" : `<button data-act="savefile">저장 파일 받기</button>`}<button data-act="newgame">처음부터 다시</button></div><h3 style="margin-top:18px">불러오기</h3>${loadBox()}`;
+const saveView = () => `${cloudView()}<p class="sub">이 기기의 이 주소에 자동으로 저장돼요.${savedAt ? ` 마지막 저장: ${atStr(savedAt)}` : ""}</p><div class="row" style="margin:12px 0"><button data-act="copy">저장 글자 복사</button>${inFrame ? "" : `<button data-act="savefile">저장 파일 받기</button>`}<button data-act="newgame">처음부터 다시</button></div><h3 style="margin-top:18px">불러오기</h3>${loadBox()}`;
 
 let loadG = null;
 const loadDone = () => { G = faceFix(bossFix(koFix(staffFix(buzzFix(loadG))))); loadG = null; mine(G).forEach(f => fitOffers(G, f)); done(false); toast("불러왔어요"); };
 async function loadText(t) {
-  if (!t || !t.trim()) { toast("복사한 저장 글자가 없어요"); return; }
+  const c = cloudOn && t && codeIn(t); if (c) return cloudOpen(c); if (!t || !t.trim()) { toast("복사한 저장 글자가 없어요"); return; }
   toast("불러오는 중이에요"); try { loadG = await saveOpen(t); } catch (e) { toast("저장 글자가 맞지 않아요. 글자 전체를 다시 복사해 주세요."); return; }
-  const now = G.gym ? G : load(); if (!now) { loadDone(); return; }
+  const now = G && G.gym ? G : load(); if (!now) { loadDone(); return; }
   toast(""); modal(`<h2>${esc(loadG.gym)}, ${dateStr(loadG.week)}</h2><p>이 저장을 불러올까요? 지금 이 기기에 있는 ${esc(now.gym)}, ${dateStr(now.week)} 기록은 지워져요.</p><div class="act"><button class="go" data-act="loadok">불러오기</button><button data-act="close">그만두기</button></div>`);
 }
 Object.assign(ACT, {
@@ -36,7 +38,7 @@ Object.assign(ACT, {
   async savefile() {
     const t = packTxt || await savePack(), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type: "text/plain" })); a.download = `격투매니저_${G.gym}_${dateStr(G.week)}.txt`.replace(/[\s\\/:*?"<>|]+/g, "_"); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   },
-  loadopen() { modal(`<h2>하던 게임 불러오기</h2><p>하던 게임의 체육관 화면에서 「저장 글자 복사」를 누른 다음, 여기서 「복사한 글자로 불러오기」를 눌러 주세요. 저장은 기기와 주소마다 따로라 한 번 옮겨야 해요.</p>${loadBox()}<div class="act"><button data-act="close">닫기</button></div>`); },
+  loadopen() { modal(`<h2>하던 게임 불러오기</h2><p>하던 게임의 체육관 화면에서 「저장 글자 복사」를 누른 다음, 여기서 「복사한 글자로 불러오기」를 눌러 주세요. 저장은 기기와 주소마다 따로라 한 번 옮겨야 해요.${cloudOn ? " 「이어 하기 링크」를 복사했어도 똑같이 누르면 돼요." : ""}</p>${loadBox()}<div class="act"><button data-act="close">닫기</button></div>`); },
   loadclip() {
     const no = () => { toast("아래 칸을 길게 눌러 붙여 넣어 주세요."); const e = $("#paste"); e && e.focus(); };
     try { navigator.clipboard.readText().then(loadText, no); } catch (e) { no(); }

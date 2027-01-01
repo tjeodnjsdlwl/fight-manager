@@ -1,0 +1,47 @@
+/* 예전 상처, 리매치, 방어 기록, 방 키우기, 제자 코치, 감독 제안 화면 */
+
+/* ── 예전 상처 (캠프) ── */
+const scarFigs = (f, key) => `<div class="bl-two m">${["앞", "뒤"].map(t => `<div>${blCv("scar", f.id, key, t, `${esc(f.name)}, ${t}에서 본 예전 상처`)}<small>${t}</small></div>`).join("")}</div>`;
+const scarRow = (m, act = "") => `<li><div><b>${scarName(m)}</b><p class="dn">${scarFx(m)}</p><small>${m.n > 1 ? `${m.n}번 다친 곳. ` : ""}${esc(m.t)}${m.by ? `, ${esc(m.by)}전` : ""}</small>${act}</div></li>`;
+const scarView = (f, b) => {
+  const o = F(G, b.b), L = scarsOf(G, o), M = scarsOf(G, f);
+  return `<section class="bl"><div class="hd"><h2>상대의 예전 상처</h2></div>${L.length ? `${scarFigs(o, b.aim || "")}<ol class="bl-marks">${L.map(m => scarRow(m, `<div class="nb">${togg("scar", m.k, b.aim === m.k, `${scarName(m)} ${b.aim === m.k ? "노리는 중" : "노리기"}`)}</div>`)).join("")}</ol><p class="sub" style="padding-top:8px">한 곳만 노릴 수 있어요. 그쪽 공격을 ${Math.round((SCAR_USE - 1) * 100)}% 더 꺼내지만, 상대도 눈치채서 그쪽 적중률이 ${SCAR_SEEN}% 내려가요.</p>` : `<p>노릴 만한 예전 상처가 없어요.</p>`}${M.length ? `<h3 style="margin-top:16px">상대도 우리 상처를 노려요</h3>${M.slice(0, 1).map(m => kv(scarName(m), scarFx(m), "dn")).join("")}` : ""}</section>`;
+};
+ACT.scar = v => { const b = bookOf(me()); if (b.aim === v) delete b.aim; else b.aim = v; done(); };
+/* 결과 화면 한 줄 */
+const scarRes = () => R.S.map((s, i) => s.aimS ? kv(i ? `상대가 우리 ${j(scarName(s.aimS), "을/를")} 노림` : `상대 ${scarName(s.aimS)} 노리기`, `${SCAR_AT[s.aimS.part]} ${s.aimN || 0}번 맞힘`, i ? "dn" : "up") : "").join("");
+
+/* ── 리매치 (경기) ── */
+const remView = f => remFoes(G, f).map(({ o, h, no }) => `<div class="offer rem">${face(o)}<div><strong>${nameB(o)}</strong> ${ovB(o)} <span class="tag r">리매치</span><p class="sub">${G.week - h.w}주 전 ${h.rd ? `${h.rd}라운드 ` : ""}${h.how === "판정" ? "판정으로" : `${h.how}${h.how === "서브미션" ? "으로" : "로"}`} 졌어요. 지금 ${rankStr(G, o)}</p>${no ? `<p class="sub">${no}</p>` : ""}</div><div class="row"><button data-act="cmp" data-v="${f.id},${o.id}">비교</button><button class="go" data-act="rem" data-v="${f.id},${o.id}" ${no ? "disabled" : ""}>리매치 신청</button></div></div>`).join("");
+ACT.rem = v => {
+  const [a, b] = v.split(",").map(Number), f = F(G, a), x = remFoes(G, f).find(x => x.o.id === b); if (!x || x.no) return;
+  modal(`<h2>${nameB(x.o, null, "에게")} 리매치 신청</h2><p>갚으면 사기 +12, 인기 +8. 또 지면 사기 -10, 인기 -5예요. 거절당하면 ${REM_WAIT}주 동안 다시 못 물어봐요.</p><div class="pick">${REM.map((c, i) => `<button data-act="remgo" data-v="${v},${i}"><span><b>${c.t}</b><small>${c.d}</small></span><span><small>받아들일 확률</small><b class="up">${remP(G, f, x.o, x.h, i)}%</b></span></button>`).join("")}</div><div class="act"><button data-act="close">그만두기</button></div>`);
+};
+ACT.remgo = v => { const [a, b, c] = v.split(",").map(Number), f = F(G, a), o = F(G, b), ok = remAsk(G, f, b, c); if (ok) { cur = a; goTab("camp"); posterAsk(); } toast(ok ? `${j(o.name, "이/가")} 받아들였어요!` : `${j(o.name, "이/가")} 거절했어요`); done(false); };
+const remRes = S => S.rem ? kv(S.rem.w ? "빚을 갚았어요" : "또 졌어요", `사기 ${plusS(S.rem.m)}, 인기 ${plusS(S.rem.p)}, 신뢰 ${plusS(S.rem.t)}`, S.rem.w ? "up" : "dn") : "";
+
+/* ── 챔피언 방어 ── */
+const reignHow = x => x.how === "판정" || x.how === "무승부" ? x.how : `${x.rd ? `${x.rd}라운드 ` : ""}${x.how}`;
+const reignBox = f => { const r = reignOf(G, f); if (!r) return ""; const n = r.L.length, L = r.L.map((x, i) => [i + 1, x]).reverse(); return `<div class="rgn"><p><b>${n}번</b><small>벨트 방어</small></p><p><b>${Math.max(0, G.week - r.w0)}주</b><small>챔피언 기간</small></p><p><b>+${Math.round(reignPay(n) * 100)}%</b><small>대전료</small></p></div>${L.length ? `<h3 style="margin-top:16px">물리친 도전자</h3>${L.slice(0, 6).map(([i, x]) => kv(nameB(F(G, x.id), x.n), `${i}차 방어, ${reignHow(x)}`)).join("")}${L.length > 6 ? `<p class="sub">그 앞 ${L.length - 6}명</p>` : ""}` : `<p class="sub" style="padding-top:10px">아직 도전자를 맞지 않았어요. 한 번 지킬 때마다 대전료가 ${REIGN_PAY * 100}%씩 올라요.</p>`}`; };
+const reignView = () => { const L = mine(G).filter(f => isChamp(G, f)), T = defTop(G); return L.length || T.n ? `<section><h2>챔피언 방어</h2>${L.map(f => `<p style="margin-bottom:8px"><span class="tag y">${f.org === 2 ? "세계 " : ""}${wcName(f)} 챔피언</span> <b>${nameB(f)}</b></p>${reignBox(f)}`).join("")}${T.n ? `<div style="margin-top:12px">${kv("우리 체육관 최다 방어", `${nameB(F(G, T.id), T.who)} ${T.n}번`)}</div>` : ""}</section>` : ""; };
+ASKS.reign = (a, f) => { if (!f || !isChamp(G, f)) return false; modal(`<div class="res win rgt"><p class="big">${a.n}차 방어 성공</p><p>${f.org === 2 ? "세계 " : ""}${wcName(f)} 챔피언 ${nameB(f)}</p></div>${reignBox(f)}<p class="sub" style="padding-top:12px">${a.n >= 2 ? "지킬수록 더 센 도전자가 와요. " : ""}${defTop(G).id === f.id && defTop(G).w === G.week ? "우리 체육관 최다 방어 기록이에요!" : ""}</p><div class="act"><button class="go" data-act="okask">벨트를 들어 올리기</button></div>`); return true; };
+
+/* ── 방 키우기 (체육관) ── */
+const roomView = () => `<section><div class="hd"><h2>방 키우기</h2><span class="sub">${roomSum(G) ? `운영비 주 ${won(roomSum(G) * ROOM_PAY)}` : "한 단계마다 운영비 주 " + won(ROOM_PAY)}</span></div>${Object.entries(ROOMS).map(([k, r]) => { const l = roomLv(G, k), no = roomNo(G, k); return `<div class="rm"><div class="grow"><p><b>${r.n}</b> <span class="sub">${l ? r.fx(l) : r.d}</span></p><div class="rmb" aria-label="${ROOM_MAX}단계 중 ${l}단계">${[...Array(ROOM_MAX)].map((_, i) => `<i class="${i < l ? "on" : i >= ROOM_CAP[G.lv] ? "no" : ""}"></i>`).join("")}</div>${no === "끝" ? "" : `<small>${no === "좁음" ? "체육관이 좁아요. 넓은 곳으로 이사하면 더 키울 수 있어요" : `다음 단계: ${r.fx(l + 1)}`}</small>`}</div>${no === "끝" ? `<b>다 키움</b>` : `<button class="${no ? "" : "go"}" data-act="room" data-v="${k}" ${no ? "disabled" : ""}>${won(ROOM_COST[l])}</button>`}</div>`; }).join("")}</section>`;
+ACT.room = v => { if (roomUp(G, v)) toast(`${ROOMS[v].n} ${roomLv(G, v)}단계`); done(); };
+
+/* ── 제자 코치 (코치) ── */
+const pupFx = c => `${c.pup.sk.map(([k, v, p]) => `${k} ${v} <span class="up">후배 성장 +${p}%</span>`).join(", ")}${c.pup.heart ? `${c.pup.sk.length ? ", " : ""}투지 <span class="up">후배 사기 +${c.pup.heart}</span>` : ""}`;
+const pupRow = c => { const old = coachOf(G, c.role), full = !old && G.staff.length >= STAFF_MAX[G.lv], f = F(G, c.pup.f), n = k => `<b class="n ${cls(c[k])}">${c[k]}</b>`; return `<div class="co">${face(f)}<div class="grow"><p><span class="tag">${c.role}</span> <strong>${nameB(f)}</strong> <span class="sub">${rec(f)}</span></p><p class="cn"><span>지도 ${n("teach")}</span><span>눈 ${n("eye")}</span><span>작전 ${n("plan")}</span></p><p class="sub">${pupFx(c)}</p></div><div class="cb"><b>주 ${won(c.pay)}</b><button class="${full ? "" : "go"}" data-act="pup" data-v="${c.pup.f}" ${full ? "disabled" : ""}>${full ? "자리 없음" : old ? "바꾸기" : "데려오기"}</button></div></div>`; };
+const pupView = () => { const L = pupils(G); return L.length ? `<section><h2>은퇴한 제자</h2><p class="sub" style="margin-bottom:6px">선수 때 잘하던 것을 후배에게 물려줘요. 제자라서 월급도 30% 적게 받아요.</p>${L.map(pupRow).join("")}</section>` : ""; };
+ACT.pup = v => { toast(pupHire(G, +v) ? "제자가 코치로 돌아왔어요" : "코치 자리가 없어요"); done(); };
+
+/* ── 관장의 바람과 감독 제안 ── */
+const wishView = () => { const x = G.wish; if (!x) return ""; const left = x.by - G.week; return `<section><h2>관장의 바람</h2><p><b>${WISH[x.k].t(x)}</b></p>${kv("남은 시간", `${Math.max(0, left)}주`, left < 13 ? "dn" : "")}${bar((1 - left / WISH[x.k].w) * 100, left < 13 ? "rd" : "")}<p class="sub" style="padding-top:8px">${WISH[x.k].now(G)}. 이루면 지원금을 받고, 못 이루면 자리에서 물러나요.</p></section>`; };
+const jobCard = (x, i) => { const g = G.gyms.find(g => g.id === x.g), L = x.men.map(id => F(G, id)).filter(f => f && !f.retired && !f.mine); return `<div class="job"><div class="hd"><h3>${esc(g.n)}</h3><span class="sub">${g.st}, 명성 ${Math.round(g.fame)}. ${GYM[x.lv].n}</span></div>${L.map(f => `<div class="f">${face(f)}<div class="grow"><strong>${nameB(f)}</strong> ${ovB(f)}<p class="sub">${f.age}세, ${typeS(f)}. ${rec(f)}, ${rankStr(G, f)}</p></div></div>`).join("")}${kv("물려받는 돈", won(x.money), "up")}${kv("물려받는 빚", x.loan ? won(x.loan) : "없음", x.loan ? "dn" : "")}<p class="coach">관장: ${WISH[x.wish.k].t(x.wish)}</p><button class="go" data-act="job" data-v="${i}">이 체육관으로 가기</button></div>`; };
+const jobCards = () => { const L = (G.jobs || []).map((x, i) => jobOk(G, x) ? jobCard(x, i) : "").join(""); return L ? `<div class="jobs">${L}</div>` : ""; };
+ASKS.job = () => { const L = jobCards(); if (!L) return false; modal(`<h2>다른 체육관에서 감독을 찾아요</h2><p>가면 그곳 선수와 돈과 빚을 물려받아요. ${mine(G).length ? "지금 우리 선수는 두고 가야 하고, 나중에 상대로 만나요. " + (G.books.length ? "잡힌 경기도 취소돼요. " : "") : ""}관장의 바람을 이루지 못하면 물러나야 해요.</p>${L}<div class="act"><button data-act="okask">지금 체육관에 남는다</button></div>`, 1); return true; };
+ASKS.wish = a => { modal(`<h2>관장의 바람을 이뤘어요</h2><p class="coach">관장: 약속을 지켜 주셨네요. 앞으로도 믿고 맡기겠습니다.</p>${kv("해낸 일", a.t)}${kv("지원금", `+${won(a.m)}`, "up")}${kv("명성", "+6", "up")}<div class="act"><button class="go" data-act="okask">좋아요</button></div>`); return true; };
+ACT.job = v => { const x = G.jobs[+v], g = G.gyms.find(g => g.id === x.g), over = G.over; modal(`<h2>${esc(j(g.n, "으로/로"))} 갈까요?</h2><p>${over ? "" : `${esc(j(G.gym, "을/를"))} 떠나면 돌아올 수 없어요. `}선수와 랭킹, 지난 기록, 감독이 배운 것은 그대로 이어져요.</p><div class="act"><button class="go" data-act="jobgo" data-v="${v}">감독을 맡는다</button><button data-act="jobno">다시 생각하기</button></div>`); };
+ACT.jobno = () => { if (G.over) gameOver(); else askNext(); };
+ACT.jobgo = v => { const x = G.jobs[+v]; G = faceFix(bossFix(koFix(staffFix(buzzFix(jobTake(G, x)))))); cur = null; tab = "home"; close(); done(false); toast("새 체육관에서 시작해요"); };

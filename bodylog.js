@@ -121,7 +121,7 @@ function bodyStory(f) {
 }
 ASKS.bye = (a, f) => {
   if (!f) return false; const h = G.hall.filter(h => h.f === f.id).pop(), L = bodyMarks(f);
-  modal(`<h2>${esc(f.name)}, 글러브를 벗었어요</h2><p class="sub">${f.age}세, ${rec(f)}${h ? `. 최고 ${h.best}` : ""}</p>${L.length ? markFigs(f) : ""}<div class="bl-story"><h3>몸에 남은 이야기</h3>${bodyStory(f).map(t => `<p>${esc(t)}</p>`).join("")}</div>${L.length ? markList(f, L.slice(0, 4)) : ""}<div class="act"><button class="go" data-act="okask">박수로 보내기</button></div>`); return true;
+  modal(`<h2>${esc(f.name)}, 글러브를 벗었어요</h2><p class="sub">${f.age}세, ${rec(f)}${h ? `. 최고 ${h.best}` : ""}</p>${L.length ? markFigs(f) : ""}<div class="bl-story"><h3>몸에 남은 이야기</h3>${bodyStory(f).map(t => `<p>${esc(t)}</p>`).join("")}</div>${L.length ? markList(f, L.slice(0, 4)) : ""}${h ? `<p class="sub" style="padding-top:12px">이제 코치 화면에서 이 제자를 코치로 데려올 수 있어요.</p>` : ""}<div class="act"><button class="go" data-act="okask">박수로 보내기</button></div>`); return true;
 };
 
 /* ── 그리기 ── */
@@ -132,10 +132,10 @@ function markDraw(cv, f, turn, L = bodyMarks(f)) {
 }
 function blDraw(cv) {
   const f = F(G, +cv.dataset.id); if (!f || !cv.isConnected || !cv.clientWidth) return ""; const k = cv.dataset.bl;
-  if (k === "foe") { const e = foeLog(G).find(e => e.id === +cv.dataset.a); if (e) markDraw(cv, f, cv.dataset.b, e.L.map(i => ({ part: i.part, side: i.side || i.eye || "", weak: !i.done || i.left ? 1 : 0 }))); return "skin"; } if (k === "marks") { markDraw(cv, f, cv.dataset.b); return "skin"; } if (k === "xray") { const i = f.inj[+cv.dataset.a]; if (!i) return ""; const v = xrayDraw(cv, f, i); return v ? v.kind : ""; }
+  if (k === "foe") { const e = foeLog(G).find(e => e.id === +cv.dataset.a); if (e) markDraw(cv, f, cv.dataset.b, e.L.map(i => ({ part: i.part, side: i.side || i.eye || "", weak: !i.done || i.left ? 1 : 0 }))); return "skin"; } if (k === "scar") { markDraw(cv, f, cv.dataset.b, scarsOf(G, f).map(m => ({ part: m.part, side: m.side, weak: m.k === cv.dataset.a ? 1 : 0 }))); return "skin"; } if (k === "marks") { markDraw(cv, f, cv.dataset.b); return "skin"; } if (k === "xray") { const i = f.inj[+cv.dataset.a]; if (!i) return ""; const v = xrayDraw(cv, f, i); return v ? v.kind : ""; }
   const { use, zone } = blUse(f, +cv.dataset.a), hurt = {}; for (const z in zone) if (zone[z] >= RED) RED_AT[z].forEach(m => hurt[m] = Math.min(1, .8 + (zone[z] - RED) * .3)); const v = BV.still(cv, blMan(f), { kind: "muscle", turn: cv.dataset.b, force: use, hurt }); return v ? v.kind : "";
 }
-const blNeed = cv => ["marks", "foe"].includes(cv.dataset.bl) ? "skin" : cv.dataset.bl === "load" ? "muscle" : (i => i ? xart(i) : "skin")((F(G, +cv.dataset.id) || { inj: [] }).inj[+cv.dataset.a]);
+const blNeed = cv => ["marks", "foe", "scar"].includes(cv.dataset.bl) ? "skin" : cv.dataset.bl === "load" ? "muscle" : (i => i ? xart(i) : "skin")((F(G, +cv.dataset.id) || { inj: [] }).inj[+cv.dataset.a]);
 function blMount() {
   document.querySelectorAll("canvas[data-bl]").forEach(cv => { if (cv._bl) return; cv._bl = 1; const need = blNeed(cv), w = cv.closest(".bl-two,.bl-x").querySelector(".bl-wait"), go = () => { if (cv.isConnected) blDraw(cv); if (w) w.hidden = true; };
     if (BV.ok(need)) return go(); blDraw(cv); if (w && need === "skin") w.hidden = true; BV.load(need).then(ok => { go(); if (!ok && w) { w.hidden = false; w.textContent = "그림을 받지 못했어요. 아래 글로 확인해 주세요."; } }); });

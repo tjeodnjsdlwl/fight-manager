@@ -13,7 +13,7 @@ function stareView() {
 }
 ACT.stare = v => { if (B.stare) return; stareDo(G, B, +v); save(); stareView(); };
 ACT.starego = () => { if (B.water && B.water.done) return walkIn(); waterFor(G, B); save(); waterView(); };
-const walkIn = () => { const f = me0(); R = newFight(G, f, op0(), { title: B.title, cutPenalty: B.pen || 0, rep: repOf(B), mind: B.mind, tag: B.tag, far: B.far, trip: B.trip, cutman: B.cutman, water: B.water }); R.edge = 0; entrance(f, B); };
+const walkIn = () => { const f = me0(); R = newFight(G, f, op0(), { title: B.title, cutPenalty: B.pen || 0, rep: repOf(B), mind: B.mind, tag: B.tag, far: B.far, trip: B.trip, cutman: B.cutman, water: B.water, aim: B.aim, away: B.away }); R.edge = 0; entrance(f, B); };
 
 /* 합숙 */
 const retreatView = f => { const r = retreatOf(G, f); return f.retreat > 0 ? `<section class="mt"><div class="hd"><h2>산속 합숙 중</h2><b>${f.retreat}주 남음</b></div><p class="sub">훈련과 작전 연습 효과 +30%. 휴대폰을 두고 와서 글도 안 올라오고 팔로워도 멈춰요.</p></section>` : r ? `<section class="mt"><div class="hd"><h2>산속 합숙</h2><b>${won(r.cost)}</b></div><p class="sub">${r.wk}주 동안 훈련과 작전 연습 효과 +30%. 그동안 글도 안 올라오고 팔로워도 멈춰요.</p><button class="go" data-act="retreat" data-v="0" ${G.money < r.cost ? "disabled" : ""}>${G.money < r.cost ? "돈이 모자라요" : "합숙 보내기"}</button></section>` : ""; };

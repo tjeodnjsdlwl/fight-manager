@@ -534,6 +534,21 @@ h2 .nk{font-size:14px}
 .hu-old{padding:7px 0}
 .hu-old p{gap:9px}
 .hu-old small{font-size:12px}
+.rm{gap:10px;padding:9px 0}
+.rm small{font-size:12px;margin-top:4px}
+.rmb{gap:4px;margin-top:6px}
+.rgn{gap:6px}
+.rgn p{padding:7px 6px}
+.rgn b{font-size:17px}
+.rgn small{font-size:12px}
+.rgt{margin-bottom:10px}
+.jobs{gap:12px;margin-top:9px}
+.job{padding:10px 12px}
+.job .coach{margin:9px 0}
+.appi{gap:12px;margin:10px 0}
+.appl{padding:0}
+.appl li{gap:9px;padding:9px 0;font-size:15px}
+.appl li::before{font-size:13px}
 .rvw{margin:auto 0}
 .rv .rvw canvas{margin:0}
 .hvc{gap:4px}

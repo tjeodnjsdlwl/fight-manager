@@ -19,8 +19,8 @@ function hire(G, id) { const c = G.mkt.find(x => x.id === id); if (!c || !coachO
 function fire(G, id) { const c = G.staff.find(x => x.id === id); if (!c) return; G.staff = G.staff.filter(x => x !== c); news(G, `${c.role} ${j(c.name, "이/가")} 체육관을 떠났습니다.`, "코치"); }
 const staffPay = G => (G.staff || []).reduce((a, c) => a + c.pay, 0);
 /* 훈련 효과 배수: 지도 20이면 +30% */
-const teachMul = (G, d) => { const c = (G.staff || []).find(c => ROLES[c.role].up.includes(d)); return c ? 1 + c.teach * .015 : 1; };
-const bodyCoach = G => { const c = coachOf(G, "체력 코치"); return c ? { risk: 1 - c.teach * .02, tire: 1 - c.teach * .008 } : { risk: 1, tire: 1 }; };
+const teachMul = (G, d) => { const c = (G.staff || []).find(c => ROLES[c.role].up.includes(d)); return (c ? 1 + c.teach * .015 : 1) * roomGrow(G, d); };
+const bodyCoach = G => { const c = coachOf(G, "체력 코치"); const r = 1 - roomLv(G, "body") * .02; return c ? { risk: 1 - c.teach * .02, tire: (1 - c.teach * .008) * r } : { risk: 1, tire: r }; };
 /* 연습은 가장 작전이 밝은 코치가 맡는다 */
 const planCoach = G => (G.staff || []).reduce((a, c) => c.plan > (a || SELF).plan ? c : a, null);
 /* 보고서는 그 분야에서 가장 눈 좋은 사람이 쓴다. 분석관이 아닌 코치는 자기 분야만 */
@@ -59,7 +59,7 @@ function addNote(G, o, R) {
 }
 function scoutUp(G, b, v) { const R = repOf(b), o = F(G, b.b); R.p = clamp(R.p + v, 0, 100); while (R.n.length < NOTE_AT.length && R.p >= NOTE_AT[R.n.length]) addNote(G, o, R); }
 /* 한 주에 쌓이는 정도: 분석관 눈 + 영상 분석하는 날 */
-const scoutRate = (G, f) => { const a = coachOf(G, "분석관"); return 8 + bossLv(G, "scout") * 5 + (a ? a.eye * 1.1 : 0) + f.plan.filter(d => d === "영상 분석").length * 7; };
+const scoutRate = (G, f) => { const a = coachOf(G, "분석관"); return (8 + bossLv(G, "scout") * 5 + (a ? a.eye * 1.1 : 0) + f.plan.filter(d => d === "영상 분석").length * 7) * (1 + roomLv(G, "lab") * .1); };
 const noteText = n => ({ "무기": () => `주 무기는 ${n.v}`, "구멍": () => HOLES[n.v].t, "체력": () => ["2라운드부터 눈에 띄게 지쳐요", "체력은 보통이에요", "끝까지 안 지쳐요"][n.v], "바닥": () => ["바닥에서 목과 팔을 쉽게 내줘요", "바닥 방어는 보통이에요", "바닥에서 잘 안 걸려요"][n.v], "부상": () => n.v ? `${j(n.v, "이/가")} 덜 나은 것 같아요` : "아픈 데는 없어 보여요" })[n.k]();
 
 /* 작전 연습: 고른 기술, 상대 무기 막기, 우리 빈틈 메우기가 하루치 연습을 나눠 갖는다 */

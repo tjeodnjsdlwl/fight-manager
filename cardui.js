@@ -57,7 +57,7 @@ const recNums = f => {
 const recNow = f => {
   const r = rankOf(G, f), on = !f.retired && isChamp(G, f), B = [on ? `${wcName(f)} ${f.org === 2 ? "세계 " : ""}챔피언` : "", ...[[f.wbelts, 2, "세계 "], [f.belts, 1, ""]].flatMap(([L, o, t]) => (L || []).filter(w => !(on && f.org === o && w === wcOf(f))).map(w => `전 ${WC[w].n} ${t}챔피언`))].filter(Boolean);
   const lo = () => 1 + G.fs.filter(x => !x.org && !x.retired && wcOf(x) === wcOf(f) && x.elo > f.elo).length;
-  return `${kv("랭킹", f.retired ? "은퇴" : on ? rankStr(G, f) : f.org ? `${f.org === 2 ? "세계 " : ""}${r}위` : `동네 대회 ${lo()}위`)}${f.best ? kv("가장 높았던 순위", f.best) : ""}${kv("벨트", B.join("<br>") || "없음", on ? "up" : "")}${kv("단체", f.retired ? "은퇴" : ORG[f.org])}${kv("체육관", f.retired && G.hall.some(h => h.f === f.id) ? `${esc(G.gym)} 출신` : gymTag(f))}${kv("체급", `${wcName(f)} ${limitOf(f)}kg`)}${kv("나이", `${f.age}세`)}`;
+  return `${kv("랭킹", f.retired ? "은퇴" : on ? rankStr(G, f) : f.org ? `${f.org === 2 ? "세계 " : ""}${r}위` : `동네 대회 ${lo()}위`)}${f.best ? kv("가장 높았던 순위", f.best) : ""}${kv("벨트", B.join("<br>") || "없음", on ? "up" : "")}${on && defN(G, f) ? kv("벨트 방어", `${defN(G, f)}번`) : ""}${kv("단체", f.retired ? "은퇴" : ORG[f.org])}${kv("체육관", f.retired && G.hall.some(h => h.f === f.id) ? `${esc(G.gym)} 출신` : gymTag(f))}${kv("체급", `${wcName(f)} ${limitOf(f)}kg`)}${kv("나이", `${f.age}세`)}`;
 };
 /* 우리 선수의 「몸과 기록」 화면 */
 let recOpen = 0;
