@@ -20,7 +20,7 @@ function shoutShow(o) { P.react = { o, to: performance.now() + REACT_T * 1000 };
 const orderView = () => { const n = orderMax(G) - (R.orders || []).length; return `<p>외침 <b>${n}번</b><small>들림 ${orderP(R.S[0], G)}%</small></p><div>${ORDER.map((o, i) => `<button data-act="order" data-v="${i}" ${n > 0 ? "" : "disabled"}>${o.n}<small class="hide">${o.d}</small></button>`).join("")}</div>`; };
 ACT.order = v => {
   if (!P || P.stop || R.orders.length >= orderMax(G)) return; const s = P.time + .8; if (s > (R.over ? R.s : RS) - 1.5) return toast("지금은 늦었어요"); const ok = Math.random() * 100 < orderP(R.S[0], G), last = R.orders[R.orders.length - 1]; if (last && s < last.s + 2) return toast("조금 있다가 다시 외쳐 주세요");
-  R.orders.push({ s, k: +v, ok }); const old = P.rp, E = redoRound(G, R, P.sv).slice().sort((x, y) => x.s - y.s); setRound(E); const n = new Replay(Object.assign(Object.create(old.g), { reset() { }, place() { } }), R.acts, R.track); calmJoin(old.tr, n.tr, P.time); for (const k of ["a", "tr", "hit", "dash", "room", "ex"]) old[k] = n[k]; old.ei = [0, 0]; old.turn(n); $("#ord").innerHTML = orderView(); shoutPop(`감독: ${ORDER[+v].n}!`);
+  R.orders.push({ s, k: +v, ok }); const old = P.rp, E = redoRound(G, R, P.sv).slice().sort((x, y) => x.s - y.s); setRound(E); old.turn(new Replay(Object.assign(Object.create(old.g), { reset() { }, place() { } }), R.acts, R.track)); $("#ord").innerHTML = orderView(); shoutPop(`감독: ${ORDER[+v].n}!`);
 };
 
 /* 끝난 뒤의 표: 외침과 작전이 먹혔는지, 그동안 주고받은 충격, 까닭 */

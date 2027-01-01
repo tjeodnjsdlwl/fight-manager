@@ -10,7 +10,6 @@ const anatSide = (J, c) => J.m > 0 ? c : c === "l" ? "r" : "l";
 /* 몸 모형은 골반과 가슴이 조금 기울어진 채로 만들어졌다 */
 const PELT = 0, CHET = .137;
 function anatPose(J) {
-  if (J.fp) return J.fp; /* 새 움직임은 이미 이 몸의 관절이다 */
   const { LEN: N, limb } = ANATKIT, A = V.add, tor = J.Q.tor, up = .055, P = {}, u = J.u, n = J.n, a = 20.4 / 57.3;
   const cu = J.cu || u, cn = J.cn || n, pu = J.pu || u, pn = V.nor(A(n, pu, -V.dot(n, pu))); P.pel = J.pel; P.spi = A(A(J.pel, pu, .15 * tor * Math.cos(a)), pn, -.15 * tor * Math.sin(a)); P.che = A(A(J.pel, u, .34 * tor), n, -.03);
   const sm = A(V.lerp(J.ls, J.rs, .5), cu, up); P.nek = A(A(sm, cu, .035), cn, -.012); P.pt = A(A(J.pel, pu, .2), pn, .2 * PELT); P.ct = A(A(P.nek, cu, .2), cn, .2 * CHET); const hu = J.hu || V.nor(A(V.nor(V.sub(J.hed, P.nek)), u, .35)); P.hed = A(P.nek, J.nd || V.nor(V.sub(A(J.hed, hu, -.05), P.nek)), N.nk); P.top = A(P.hed, hu, N.hh); P.face = V.nor(A(J.hn, hu, -V.dot(J.hn, hu) * .5));

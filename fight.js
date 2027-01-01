@@ -67,7 +67,7 @@ ACT.round = () => {
   const a = R.S[0], w = a.tac[4]; if (!R.round) { a.s["침착함"] = clamp(a.s["침착함"] + [2, 0, -1][w], 1, 22); if (w === 1) a.sta = clamp(a.sta + 3, 0, 100); if (w === 2) a.s["투지"] = clamp(a.s["투지"] + 3, 1, 22); }
   if (R.round) { doctor(G, R); if (R.over) { toast("링 닥터가 경기를 멈췄습니다"); return result(); } R.S[1].tac = autoTactic(R.S, 1, -R.edge); }
   const start = snapNow(); R.rec = true; R.orders = []; const sv = saveRound(G, R), E = simRound(G, R).slice().sort((x, y) => x.s - y.s); P = { sv, i: 0, feed: [], time: 0, start, log: [], open: -1 }; setRound(E);
-  P.stage = new Stage({}, R.S[0].f, R.S[1].f); P.stage.drops = R.drops = R.drops || []; P.rp = new Replay(P.stage, R.acts, R.track); look(start); P.stage.tired = [...P.tire]; liveView(); crowdOn(B.org ? .13 : .07); sndBell(1); step();
+  P.stage = feelLive(new Stage({}, R.S[0].f, R.S[1].f)); P.stage.drops = R.drops = R.drops || []; P.rp = new Replay(P.stage, R.acts, R.track); look(start); P.stage.tired = [...P.tire]; liveView(); crowdOn(B.org ? .13 : .07); sndBell(1); step();
 };
 /* 계산한 라운드를 재생할 준비. 지시로 다시 계산했을 때도 쓴다 */
 const setRound = E => { P.E = E; sndRound(); P.big = E.filter(e => e.big || e.ko || e.tap || e.end).map(e => e.s); P.len = R.over ? Math.max(R.s, E.length ? E[E.length - 1].s : 0) + 3.2 : RS + .8; R.S[0].kdBy = R.S[1].kd; R.S[1].kdBy = R.S[0].kd; P.live = livePosts(G, R, P.E); R.edge = R.cards[0].reduce((s, c) => s + c[0] - c[1], 0); };
@@ -114,9 +114,9 @@ function step() { cancelAnimationFrame(raf); ft = performance.now(); const tick 
 /* 시간이 계속 흐른다. 큰 장면 앞뒤가 아니면 「주요 장면」에서는 빨리 넘김 */
 const bigNear = t => P.big.some(s => t > s - 3.5 && t < s + 2.5);
 function run(dt) {
-  if (P.stop) return; const s = P.stage, fast = opt.hl === 1 && !bigNear(P.time); let left = fast || SPD[opt.spd] > 2 ? dt * (fast ? FAST : 1) : s.held(dt);
+  if (P.stop) return; const s = P.stage, fast = opt.hl === 1 && !bigNear(P.time), feel = s.pace(!fast && SPD[opt.spd] <= 2); let left = feel ? s.feelDt(dt) : dt * (fast ? FAST : 1);
   while (left > 0) { const h = Math.min(.034, left); left -= h; P.time += h; P.rp.step(h); s.tired = s.tired.map((v, i) => v + (P.tire[i] - v) * h); if (left > 0) s.frame(); if (fast && bigNear(P.time)) break; }
-  sndRun(fast || SPD[opt.spd] > 2); if (opt.view === 0) s.draw(dt); else s.frame();
+  sndRun(!feel); if (opt.view === 0) s.draw(dt); else s.frame();
   if (opt.view === 1) { P.flash = Math.max(0, (P.flash || 0) - dt * 2.5); s.P.forEach((p, i) => { const q = [200 + p[0] * MPX, 145 + p[1] * MPX], T = P.trail[i]; $("#tk" + i).setAttribute("transform", `translate(${q})`); if (!T.length || Math.hypot(q[0] - T[T.length - 1][0], q[1] - T[T.length - 1][1]) > 3) { T.push(q); if (T.length > 26) T.shift(); $("#tr" + i).setAttribute("d", "M" + T.map(v => v.map(n => n.toFixed(1)).join(" ")).join("L")); } if (i === P.fw) $("#tkh").setAttribute("transform", `translate(${q})`); }); $("#tkh").setAttribute("opacity", P.flash); }
   const db = $("#docb"); if (db && db.dataset.t && P.time > +db.dataset.t) { db.hidden = true; delete db.dataset.t; }
   const ff = $("#ff"); if (ff) ff.hidden = !fast; const c = clk(clamp(Math.floor(P.time * CLK), 0, R.over ? Math.min(300, R.time) : 300)); if (c !== P.clk) $("#clk").textContent = P.clk = c;

@@ -101,6 +101,6 @@ const BV = (() => {
       seen[key].forEach((a, i) => { for (let j = 0; j < N; j++) if (a[j] > sum[i][j]) sum[i][j] = a[j]; }); }
     return { hit: read(sum[0]), peak: read(sum[1]) };
   }
-  const credit = `<p class="cr">뼈와 근육 그림: BodyParts3D, © The Database Center for Life Science licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC Attribution 4.0 International</a>. 게임 몸에 맞게 줄이고 고쳤어요. 차기, 훅, 피하기, 걷기, 서 있기 움직임: Open Motion Project by ACCAD/The Ohio State University, licensed under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. 게임 몸에 맞게 고쳤어요. 주먹, 걸음 움직임: mocap.cs.cmu.edu (NSF EIA-0196217). 붙잡고 겨루는 자세: GrappleMap.</p>`;
+  const credit = `<p class="cr">뼈와 근육 그림: BodyParts3D, © The Database Center for Life Science licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC Attribution 4.0 International</a>. 게임 몸에 맞게 줄이고 고쳤어요. 차기, 훅, 피하기, 걷기, 서 있기 움직임: Open Motion Project by ACCAD/The Ohio State University, licensed under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. 게임 몸에 맞게 고쳤어요. 붙잡고 겨루는 자세: GrappleMap.</p>`;
   return { load, ok, draw, still: still_, force, move, spot, groups, credit, side: (J, c) => anatSide(J, c) === "l" ? "왼" : "오른", places: PLACE, stand, spin };
 })();

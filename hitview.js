@@ -80,8 +80,8 @@ function hitPath(side, end, sub) {
 /* ── 장면을 미리 한 번 돌려 자세를 적어 둔다: 근육 힘은 앞뒤 움직임을 봐야 셀 수 있다 ── */
 const HREC = 60;
 function hitRecord() {
-  const c = RV.c, s0 = RV.s, s = new Stage({}, c.f[0], c.f[1]); for (const k of ["tired", "dmg", "cut", "hurt"]) s[k] = s0[k]; const rp = new Replay(s, c.acts, c.tr, c.g0).ready(Math.max(c.s0, RV.a - 1.2), RV.z + .2); rp.s = c.s0; if (c.tr.length) s.place(rp.at(c.s0), 0); if (c.g0) s.play(c.g0.n || GLOOP[c.g0.pos || 0], c.g0.top, {});
-  const a = Math.max(c.s0 + .02, RV.a - .1), P = [[], []], N = []; s.fsk = a - .15; let t0 = null, sc = null; while (rp.s < RV.z + .1) { rp.step(rp.s < a - .04 ? Math.min(.034, a - .02 - rp.s) : 1 / HREC); const F = s.frame(); if (!sc && RV.hv && rp.s >= c.T - .004) sc = hitScene(s); if (rp.s >= a - .03) { t0 ??= rp.s; F.forEach((J, i) => P[i].push(anatPose(J))); N.push(s.pair ? [s.pair.n, s.pair.who] : 0); } } return { t0, P, N, sc, m: [{}, {}] };
+  const c = RV.c, s0 = RV.s, s = new Stage({}, c.f[0], c.f[1]); for (const k of ["tired", "dmg", "cut", "hurt"]) s[k] = s0[k]; const rp = new Replay(s, c.acts, c.tr); rp.s = c.s0; if (c.tr.length) s.place(rp.at(c.s0), 0); if (c.g0) s.play(c.g0.n || GLOOP[c.g0.pos || 0], c.g0.top, {});
+  const a = Math.max(c.s0 + .02, RV.a - .1), P = [[], []], N = []; let t0 = null, sc = null; while (rp.s < RV.z + .1) { rp.step(rp.s < a - .04 ? Math.min(.034, a - .02 - rp.s) : 1 / HREC); const F = s.frame(); if (!sc && RV.hv && rp.s >= c.T - .004) sc = hitScene(s); if (rp.s >= a - .03) { t0 ??= rp.s; F.forEach((J, i) => P[i].push(anatPose(J))); N.push(s.pair ? [s.pair.n, s.pair.who] : 0); } } return { t0, P, N, sc, m: [{}, {}] };
 }
 const hitTable = o => { const r = {}; for (const k in o) { r["왼 " + k] = o[k]; r["오른 " + k] = o[k]; } return r; };
 /* 적어 둔 자세의 i 번째 순간에 쓰는 힘 */

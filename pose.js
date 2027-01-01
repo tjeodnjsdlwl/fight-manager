@@ -163,8 +163,7 @@ function build(PP,time,opt={}){
   /* 무릎과 팔꿈치가 바닥 아래로 가면 길이는 그대로 두고 꺾이는 쪽을 위로 돌림 */
   let Q=q;const Y=[-dir[0]*dir[1],1-dir[1]*dir[1],-dir[2]*dir[1]],yl=V.len(Y);if(yl>.05&&h>.01){const Yn=V.mul(Y,1/yl),s=Math.min(1,(lo0-A[1]-dir[1]*c)/(h*yl)),k=V.dot(q,Yn);if(k<s){const W=V.nor(V.add(q,Yn,-k));Q=V.add(V.mul(Yn,s),W,Math.sqrt(Math.max(0,1-s*s)))}}
   return[V.add(V.add(A,dir,c),Q,h),V.add(A,D)]};
- if(opt.solid)torsoApart(F,opt.hold,time);if(opt.face)lookAt(F,opt.face);if(opt.turn)F.forEach((J,i)=>{const r=opt.turn[i];/* 맞은 얼굴은 주먹이 간 쪽으로 돌아간다 */if(r&&J.hu&&J.hn)J.hn=spin(J.hn,J.hu,Math.max(-1.15,Math.min(1.15,r)))});
- if(opt.nk)F.forEach((J,i)=>{const q=opt.nk[i];if(!q||!J.hn)return;/* 맞은 고개: [뒤로, 왼쪽으로, 돌아간 각]. 목 뿌리를 축으로 */const cl=(v,m)=>Math.max(-m,Math.min(m,v)),B=V.add(J.che,J.u,.09),R=v=>spin(spin(spin(v,J.u,cl(q[2],1.1)),J.s,-cl(q[0],.95)),J.n,-cl(q[1],.6)),w=V.sub(J.hed,B);J.hu=R(J.hu||V.nor(V.add(V.nor(w),J.u,.35)));J.hn=R(J.hn);J.hed=J.head=V.add(B,R(w))});neckFit(F);
+ if(opt.solid)torsoApart(F,opt.hold,time);if(opt.face)lookAt(F,opt.face);if(opt.turn)F.forEach((J,i)=>{const r=opt.turn[i];/* 맞은 얼굴은 주먹이 간 쪽으로 돌아간다 */if(r&&J.hu&&J.hn)J.hn=spin(J.hn,J.hu,Math.max(-1.15,Math.min(1.15,r)))});neckFit(F);
  /* 발: 정강이와 발이 이루는 각 φ (서 있을 때 75도, 발끝을 펴면 작아짐)를 사람이 꺾이는 만큼 안에 둔다. 발등은 언제나 정강이 앞쪽
     공중에서는 힘을 뺀 발, 바닥에 닿으면 발바닥이나 발등이 바닥에 놓이는 쪽으로 돌린다. 무릎을 꿇으면 발등이 바닥에 닿는다 */
  const leanOn=(sh,fl)=>Math.atan2(-(sh[0]*fl[0]+sh[2]*fl[2]),Math.max(.05,-sh[1]));
@@ -179,7 +178,6 @@ function build(PP,time,opt={}){
     if(R>.02&&low<R){const m=Math.atan2(-Y,-X),h=Math.acos(Math.max(-1,low/R)),e=wrapPi(f-m);if(Math.abs(e)<h){const a=wrapPi(m-h),b=wrapPi(m+h),far=v=>Math.max(0,lo-v,v-hi);f=far(b)<far(a)-.02+pr*.4||Math.abs(far(b)-far(a))<=.02&&Math.abs(b-f)<Math.abs(a-f)?b:a}}
     f=Math.max(lo,Math.min(hi,f));const H=opt.solid&&opt.hold,k=J.i+c+"toe";if(H){const o=H[k];if(o!=null&&H.dt!=null){const mx=9*H.dt;f=o+Math.max(-mx,Math.min(mx,f-o))}H[k]=f}
     td=V.add(V.mul(sh,Math.cos(f)),fr,Math.sin(f))}
-   /* 차는 발: 바닥에 가까울수록 발끝이 디딜 때의 쪽으로 돌아온다 */if(FT&&FT[c].aw!=null&&FT[c].dir&&!opt.solid){const w=FT[c].aw*C01((A[1]-.1)/.34),e=w*w*(3-2*w),y=Math.min(.862,Math.max(0,low)),fl=FT[c].dir;if(e<1)td=V.nor(V.add(V.mul(td,e),V.add(V.mul(fl,Math.sqrt(1-y*y)),[0,-1,0],y),1-e))}
    /* 그래도 바닥에 묻히면 바닥 위로 */
    if(td[1]<-low){const y=Math.max(-.97,Math.min(.6,-low)),h=flat(td,Math.sqrt(1-y*y))||V.mul(fl,Math.sqrt(1-y*y));td=[h[0],y,h[2]]}
    J[c+"t"]=V.add(A,td,.17)};

@@ -19,10 +19,8 @@ function sndHit(part, f) {
   if (part === "다리") { nz(t, .08, v * 3.4, "bandpass", 1700 * r, 800, .8); tn(t, .09, v * .5, "sine", 280 * r, 120); }
   else if (part === "몸통") { nz(t, .13, v * 3, "lowpass", 1300 * r, 260, .7); tn(t, .16, v * .7, "sine", 190 * r, 70); }
   else { nz(t, .06, v * 3, "bandpass", 2300 * r, 1100, .9); nz(t, .11, v * 1.8, "lowpass", 1700, 300); tn(t, .13, v * .65, "sine", 240 * r, 80); }
-  if (f > .42) { const k = clamp((f - .3) * .9, .15, .75); tn(t, .2, k, "sine", 92, 42); nz(t, .12, k * 1.5, "lowpass", 420, 120, .7); }
   if (f > 1) { tn(t, .3, .5, "sine", 110, 40); nz(t + .01, .16, 1.2, "lowpass", 900, 200); }
 }
-const sndMiss = () => nz(SND.c.currentTime, .14, .45, "bandpass", 500, 1700, 1.2);
 const sndSlam = () => { const t = SND.c.currentTime; tn(t, .38, .7, "sine", 120, 40); nz(t, .26, 2.2, "lowpass", 900, 160); nz(t + .03, .1, .9, "bandpass", 1400, 600); };
 /* 공: 어긋난 배음 여섯 개 */
 function sndBell(n = 1) { if (!sndOn()) return; for (let i = 0; i < n; i++) { const t = SND.c.currentTime + .02 + i * .27; [[620, .34, 1.9], [1246, .22, 1.5], [1710, .16, 1.1], [2480, .12, .8], [3320, .07, .5], [310, .1, 2.2]].forEach(([f, v, l]) => tn(t, l, v, "sine", f)); nz(t, .03, .3, "highpass", 3000, 5000); } }
@@ -65,10 +63,11 @@ function musicOn(f) {
 }
 function musicOff(sec = .8) { clearInterval(SND.tm); const m = SND.mus; if (!m) return; SND.mus = null; const t = SND.c.currentTime; m.gain.setTargetAtTime(.0001, t, sec / 3); setTimeout(() => m.disconnect(), sec * 1600); }
 /* ── 경기 재생에 맞추기 ── */
-const sndList = R => afterHits(R.acts).flatMap(x => x.at != null && x.part ? [{ t: x.at, k: "hit", p: x.part, f: x.f || .4 }] : ["tackle", "single", "trip"].includes(x.c) ? [{ t: x.s + 1.05, k: "slam" }] : x.miss && !x.pair ? [{ t: x.s + .2, k: "miss" }] : []).concat(R.over ? [] : [{ t: 290 / CLK, k: "clap" }]).sort((a, b) => a.t - b.t);
+const sndList = R => afterHits(R.acts).flatMap(x => x.at != null && x.part ? [{ t: x.at, k: "hit", p: x.part, f: x.f || .4 }, ...(x.f > .8 ? [{ t: x.at - .1, k: "wind", f: x.f }] : [])] : ["tackle", "single", "trip"].includes(x.c) ? [{ t: x.s + 1.05, k: "slam" }] : x.miss && !x.pair ? [{ t: x.s + .2, k: "miss" }] : []).concat(R.over ? [] : [{ t: 290 / CLK, k: "clap" }]).sort((a, b) => a.t - b.t);
 function sndRound() { if (!P) return; P.snd = sndList(R); P.si = 0; while (P.si < P.snd.length && P.snd[P.si].t <= P.time) P.si++; }
+/* 보통 빠르기에서는 맞는 소리와 쓰러지는 소리를 그림에서 닿은 순간에 낸다 (feelLive). 빨리 넘길 때는 여기서 */
 function sndRun(fast) {
-  if (!P.snd) return; while (P.si < P.snd.length && P.snd[P.si].t <= P.time) { const x = P.snd[P.si++]; if (!sndOn()) continue; const now = SND.c.currentTime; if (now - SND.last < (fast ? .16 : .045)) continue; SND.last = now; if (x.k === "hit") { sndHit(x.p, x.f); if (x.f > .75) crowdUp(x.f * .3, .9); } else if (x.k === "slam") { sndSlam(); crowdUp(.35, 1.2); } else if (x.k === "clap") sndClap(); else if (!fast) sndMiss(); }
+  if (!P.snd) return; while (P.si < P.snd.length && P.snd[P.si].t <= P.time) { const x = P.snd[P.si++]; if (fast ? x.k === "wind" : x.k === "hit" || x.k === "slam") continue; if (!sndOn()) continue; if (!fast && x.k !== "clap") { feelWind(x.k === "wind" ? clamp((x.f - .25) / 1.05, 0, 1) * .8 : .05); continue; } const now = SND.c.currentTime; if (now - SND.last < (fast ? .16 : .045)) continue; SND.last = now; if (x.k === "hit") { sndHit(x.p, x.f); if (x.f > .75) crowdUp(x.f * .3, .9); } else if (x.k === "slam") { sndSlam(); crowdUp(.35, 1.2); } else if (x.k === "clap") sndClap(); }
 }
 const sndEvent = e => { if (e.ko || e.tap || e.end) crowdUp(1, 4.5); else if (e.big) crowdUp(.55, 2.2); };
 const sndSeg = () => seg("snd", SND_N.map((n, i) => i ? n : "소리 끔"), sndLv());
