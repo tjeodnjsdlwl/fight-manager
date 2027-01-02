@@ -3,7 +3,7 @@
 /* ── KO로 진 뒤 ── 의사가 9주(60일 남짓) 막고, 1년 안에는 또 쓰러지기 쉽다. 반년이 지나면 줄기 시작해 1년이면 원래대로 */
 const KO_BAN = 9, KO_YEAR = 52, KO_MORE = 15;
 /* 머리를 맞고 진 경기만 */
-const headKO = R => R.how === "KO" || R.how === "TKO" && ["파운딩", "팔꿈치"].includes(R.by);
+const headKO = R => R.how === "KO" || R.how === "TKO" && ["파운딩", "팔꿈치", "박치기"].includes(R.by);
 /* koGo: 감독이 의사 말을 어기고 내보내기로 한 KO */
 const koBan = (G, f) => f.koW == null || f.koGo === f.koW ? 0 : Math.max(0, f.koW + KO_BAN - G.week);
 /* 쉬는 주만 적던 저장(koBan · koHurt)을 KO 주로 바꾼다 */

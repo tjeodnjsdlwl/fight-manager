@@ -657,6 +657,9 @@ h2 .nk{font-size:14px}
 .born small{font-size:11.5px}
 .bns{gap:9px 14px;margin-top:10px}
 .bns small{margin-top:4px}
+@media(max-width:700px){.fh .ctlb{min-height:37px;margin-top:4px;padding:4px 4px;gap:4px;font-size:12px}
+.ctl .cte{min-height:40px;margin-top:7px}
+}
 .rvw{margin:auto 0}
 .rv .rvw canvas{margin:0}
 .hvc{gap:4px}

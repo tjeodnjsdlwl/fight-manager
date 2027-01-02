@@ -116,7 +116,7 @@ function lineTick(G, F) {
 /* 한 기술만 쓰기로 한 줄이 지금 얼마나 맞는가 */
 function fitTech(F, i, o) {
   const a = F.S[i], b = F.S[1 - i], L = [], add = (n, v) => { if (v) L.push([n, v]); }, cb = o.c !== undefined ? a.f.sets[o.c] : null, C = cb ? cb.C.filter(t => TECH[t]) : [o.t], t = cb ? C[C.length - 1] : o.t, T = TECH[t];
-  if (F.s < a.rock) add("아직 다리가 풀려 있음", -4); if (F.g || F.cl && t !== "클린치" && t !== "박치기") add(F.g && F.g.top !== i ? "아래에 깔려 있음" : "붙어 있음", -2);
+  if (F.s < a.rock) add("아직 다리가 풀려 있음", -4); if (t === "박치기" ? F.g && F.g.top !== i && (F.g.pos === 1 || F.g.pos === 2) : F.g || F.cl && t !== "클린치") add(F.g && F.g.top !== i ? "아래에 깔려 있음" : "붙어 있음", -2);
   if (T) {
     const n = { "머리": "머리", "몸통": "몸통", "다리": "다리" }[T.a], d = Math.round({ "머리": b.head, "몸통": b.body, "다리": b.leg }[T.a]); if (d >= 25) add(`상대 ${n} 충격 ${d}`, d >= 55 ? 3 : d >= 40 ? 2 : 1);
     if (T.use[0] === "발" && legBad(a) > .3) add("우리 다리를 다침", -3); if (T.use[0] === "손" && a.brk) add("손을 다침", -2);

@@ -449,9 +449,10 @@ function groundStep(G, F) {
     if (!g.warn && t >= STAND[n] * .6) { g.warn = 1; if (!n) say(F, i, "hold", `심판이 ${A}에게 움직이라고 재촉합니다.`, { tech: "심판" }); } }
   /* 아래 선수 차례: 일어나기, 뒤집기, 아래에서 조르기 */
   if (!hot && rnd(G) < (late ? .24 : .34)) {
+    if ((g.pos === 0 || g.pos === 3) && gbuttGo(G, b, "bot")) return groundButt(G, F, 1 - i, s, 0);
     const hh = b.sp && ["힐훅", "길로틴"].includes(b.sp[0]) ? b.sp : null, want = g.pos === 3 ? 0 : hh ? .15 : clamp((b.s["서브미션"] - 8) * .012, .01, .12) * (g.pos ? .4 : 1);
     if (rnd(G) < want) return submit(G, F, 1 - i, hh ? hh[0] : pick(G, ["삼각 조르기", "힐훅"]), hh ? hh[1] : b.s["서브미션"] - 1, s);
-    const L = [["기본 확률", 20 - g.pos * 3], [`스크램블 ${b.s["스크램블"]} - 상위 압박 ${a.s["상위 압박"]}`, (b.s["스크램블"] - a.s["상위 압박"]) * 2.4], ["하위 방어", (b.s["하위 방어"] - 10) * .8]]; if (b.sta < 60) L.push(["내 체력이 떨어짐", -(60 - b.sta) * .3 - gasOf(b) * GAS.up]); badL(L, "다리나 갈비를 다쳐 못 일어남", -legBad(b) * HB.up - bodyBad(b) * HB.rib * .7); if (radF(F.p[1 - i]) > 3.6) L.push(["케이지를 등지고 일어남", 7]);
+    const L = [["기본 확률", 20 - g.pos * 3], [`스크램블 ${b.s["스크램블"]} - 상위 압박 ${a.s["상위 압박"]}`, (b.s["스크램블"] - a.s["상위 압박"]) * 2.4], ["하위 방어", (b.s["하위 방어"] - 10) * .8]]; if (b.sta < 60) L.push(["내 체력이 떨어짐", -(60 - b.sta) * .3 - gasOf(b) * GAS.up]); badL(L, "다리나 갈비를 다쳐 못 일어남", -legBad(b) * HB.up - bodyBad(b) * HB.rib * .7); if (radF(F.p[1 - i]) > 3.6) L.push(["케이지를 등지고 일어남", 7]); if (s < (g.open || 0)) L.push(["박치기를 맞은 상대가 움찔함", GBUTT.open]);
     const p = clamp(L.reduce((s, l) => s + l[1], 0), 4, 75), ok = rnd(G) * 100 < p; b.sta -= .4 * b.eff;
     if (ok && rnd(G) < .16 && g.pos < 3) { g.top = 1 - i; g.pos = 0; g.sit = 0; g.idle = 0; g.next = s + 2; worked(F, s, 1 - i); b.pts += 5; act(F, s, 1 - i, "gGuard", { pair: 1, slow: .55 }); return say(F, 1 - i, "hold", `${j(B, "이/가")} 몸을 뒤집어 위로 올라갑니다!`, { tech: "뒤집기", p, L, hit: true }); }
     if (ok) { b.pts += 2; if (g.sit && rnd(G) < .55) { F.g = null; F.cl = { who: i, wall: true, low: 0, next: s + 2.2 + rnd(G) * .6, n: 1 }; act(F, s, i, "gWalk", { pair: 1 }); return say(F, 1 - i, "up", `${j(B, "이/가")} 케이지를 등으로 타고 일어섭니다. ${j(A, "은/는")} 아직 놓지 않습니다.`, { tech: "일어나기", p, L, hit: true }, s + 1); } act(F, s, i, "up", { pair: 1 }); F.g = null; mid(F, 1.1); F.S.forEach(z => { z.busy = s + 1.3; z.cd = 1.4 + rnd(G); }); return say(F, 1 - i, "up", pick(G, [`${j(B, "이/가")} 몸을 돌려 일어납니다.`, radF(F.p[1 - i]) > 3.6 ? `${B}, 케이지를 등지고 일어섰습니다.` : `${B}, 공간을 만들어 일어섰습니다.`]), { tech: "일어나기", p, L, hit: true }); }
@@ -468,6 +469,8 @@ function groundStep(G, F) {
     const L = [["기본 확률", 40 - g.pos * 4], [`상위 압박 ${a.s["상위 압박"]} - 하위 방어 ${b.s["하위 방어"]}`, (a.s["상위 압박"] - b.s["하위 방어"]) * 2.6]], p = clamp(L.reduce((s, l) => s + l[1], 0), 8, 85); const got = rnd(G) * 100 < p; if (got) worked(F, s, i); if (got && g.sit) { g.sit = 0; g.idle = 0; g.next += .9; a.pts += 1; act(F, s, i, "gDrag", { pair: 1, slow: .3 }); if (back) { g.pos = 1; g.next += .5; act(F, s + 1.15, i, "gSide", { pair: 1, slow: .5 }); return say(F, i, "hold", `${j(A, "이/가")} 다리를 당겨 ${j(B, "을/를")} 눕히고 곧바로 옆을 잡습니다.`, { tech: "자리 잡기", p, L, hit: true }); } return say(F, i, "hold", `${j(A, "이/가")} 다리를 당겨 ${j(B, "을/를")} 케이지에서 끌어내 눕힙니다.`, { tech: "자리 잡기", p, L, hit: true }); } if (got) { g.pos += back && g.pos < 2 ? 2 : 1; g.pos = Math.min(3, g.pos); g.idle = 0; a.pts += 1.8; act(F, s, i, GCLIP[g.pos], { pair: 1, slow: .5 }); g.next += .5; return say(F, i, "hold", ["", `${j(A, "이/가")} 다리를 넘어 옆을 잡습니다.`, `${j(A, "이/가")} 마운트를 잡았습니다!`, `${j(A, "이/가")} 등을 잡았습니다. 위험합니다!`][g.pos], { tech: "자리 잡기", p, L, hit: true }); }
     act(F, s, i, "gStruggle", { pair: 1, slow: .3 }); if (rnd(G) < .5) return; return say(F, i, "hold", `${B}, 다리로 막아 자리를 지킵니다.`, { tech: "자리 잡기", p, L, miss: true });
   }
+  /* 머리가 가까우면 이마로 찍는다 */
+  if (g.pos < 3 && gbuttGo(G, a, "top")) return groundButt(G, F, i, s, hot);
   /* 파운딩은 한 번에 여러 대 */
   const n = hot ? 3 : 1 + (rnd(G) < (late ? .85 : .5) ? 1 : 0) + (rnd(G) < (late ? .5 : .25) ? 1 : 0), elbow = rnd(G) < .3 && g.pos < 3, name = elbow ? "팔꿈치" : "파운딩", L = [["기본 적중률", 36 + g.pos * 6], [`파운딩 ${a.s["파운딩"]} - 하위 방어 ${b.s["하위 방어"]}`, (a.s["파운딩"] - b.s["하위 방어"]) * 1.6]]; if (hot) L.push(["상대가 쓰러진 직후", 16]); { const v = gdHit(b, s) * .7; if (v >= 1) L.push([`상대 가드가 떨어짐 (내구도 ${Math.round(gdOf(b))})`, v]); }
   gasL(L, b, GAS.pound); const p = clamp(L.reduce((s, l) => s + l[1], 0), 8, 90); let hit = 0, sum = 0; g.idle = Math.max(0, g.idle - 1);
@@ -488,6 +491,29 @@ function shortPick(G, a, wd) {
   if (a.only && a.only.t === "박치기" && rnd(G) < a.only.p) return "박치기";
   const W = [["니킥", 2], ["팔꿈치", 1], ["짧은 어퍼컷", 2], ["박치기", .6 * buttLike(a)]].map(([t, w]) => [t, w * [0, 1, 3, 9][a.use[t] ?? 1] * (wd ? woundFit(a, t, wd) : 1)]); let u = rnd(G) * W.reduce((s, w) => s + w[1], 0);
   for (const [t, w] of W) { u -= w; if (w && u <= 0) return t; } return "짧은 어퍼컷";
+}
+/* ── 바닥에서 박치기 ── 위에서는 눌러 놓고 이마로 찍고, 깔린 쪽은 목을 끌어당겨 받고, 등을 잡힌 쪽은 뒤통수로 받는다.
+   top, bot 한 번 움직일 때마다 고를 확률, p 기본 적중률 [위, 아래, 등을 잡힘], m 세기, open 아래에서 제대로 받은 뒤 빠져나오기 쉬워지는 % */
+const GBUTT = { top: .05, bot: .085, p: [44, 36, 32], m: [.9, .72, .66], open: 12 };
+const gbuttGo = (G, a, k) => a.only && a.only.t === "박치기" ? rnd(G) < a.only.p : rnd(G) < Math.min(.45, GBUTT[k] * [0, 1, 2.6, 5][a.use["박치기"] ?? 1] * buttLike(a) * (a.sp && SUBS[a.sp[0]] ? .4 : 1));
+function groundButt(G, F, i, s, hot) {
+  const g = F.g, up = i === g.top, a = F.S[i], b = F.S[1 - i], A = nm(a), B = nm(b), t = "박치기", T = TECH[t], k = up ? 0 : g.pos === 3 ? 2 : 1, on = g.sit ? 4 : g.pos, clip = up ? "gButt" : "gButtU", sk = Math.round((a.s["클린치 타격"] + a.s["힘"]) / 2), dn = up ? "하위 방어" : "상위 압박", df = Math.round((b.s[dn] + b.s["머리 움직임"]) / 2), n = up && rnd(G) < .35 ? 2 : 1, L = [["기본 적중률", GBUTT.p[k] + (up ? g.pos * 3 : 0)], [`클린치 타격과 힘 ${sk} - 상대 ${dn}${up ? "와" : "과"} 머리 움직임 ${df}`, (sk - df) * 1.7]];
+  if (hot) L.push(["상대가 쓰러진 직후", 12]); { const us = a.use[t] || 1, fm = a.fam ? Math.round(a.fam(t)) : 60, v = us > 1 ? (us === 3 ? 10 : 7) * (fm - 20) / 80 : 0; if (Math.abs(v) >= 1) L.push([`캠프에서 연습한 기술 (익힘 ${fm}%)`, v]); } if (b.seen[t]) L.push(["같은 기술을 여러 번 봐서 읽힘", -Math.min(14, b.seen[t] * 2)]);
+  { const v = gdHit(b, s) * .7; if (v >= 1) L.push([`상대 가드가 떨어짐 (내구도 ${Math.round(gdOf(b))})`, v]); } if (a.sta < 80) L.push(["내 체력이 떨어짐", -(80 - a.sta) * .16]); if (a.only) onlyHit(L, a, t, {}); gasL(L, b, GAS.pound); bxL(L, a, b, "hit", "dodge");
+  const p = clamp(L.reduce((s, l) => s + l[1], 0), 8, 88), base = { tech: t, area: "머리", p, L, gm: GBUTT.m[k] }; let hit = 0, top = 0, sum = 0, last = s; g.next = s + .35 + n * .85; g.idle = Math.max(0, g.idle - 1);
+  for (let q = 0; q < n; q++) {
+    const at = s + .36 + q * .85, ok = rnd(G) * 100 < p; last = at; a.thrown++; a.sta -= .26 * a.eff * comboCost(q); tally(a, t, ok); b.seen[t] = (b.seen[t] || 0) + 1;
+    if (!ok) { act(F, at - .36, i, clip, { pair: 1, miss: 1, on: on + "M" }); continue; }
+    const z = rnd(G) + (sk - 10) * .008, qu = z > 1 ? 5 : z > .9 ? 4 : z > .52 ? 3 : z > .2 ? 2 : 1, kg = 1 + ((a.wt ?? a.f.base) - (b.wt ?? b.f.base)) * .012 * (up ? 1 : .5), dmg = T.d * GBUTT.m[k] * QUAL[qu] * (.55 + sk * .045) * (.85 + rnd(G) * .3) * kg * (.72 + a.sta / 360) * (1 - gasOf(a) * GAS.dmg) * scarDmg(a, "머리") / (.62 + b.s["맷집"] * .038) * (1 + gdLow(b) * GD.pow) * bxDmg(F, a, b, "punch", 1);
+    hit++; sum += dmg; top = Math.max(top, dmg); b.head += dmg * .46; a.dealt += dmg; a.land++; a.grL++; a.pts += .6 + dmg; b.sta -= dmg * .06; surge(F, i, dmg); act(F, at - .36, i, clip, { pair: 1, at, part: "머리", f: clamp(dmg / 5, .35, 1.2), on });
+    if (dmg > 2.6 && rnd(G) < .24 * scarCut(a) * woundCut(a, b)) bleed(F, 1 - i, dmg * 2.7, at); buttSelf(G, F, i, dmg * (k === 2 ? .5 : 1), at); swell(F, 1 - i, armOf(a, t), dmg, at);
+    /* 깔린 쪽이 제대로 받으면 위 선수가 움찔해서 빠져나올 틈이 난다 */ if (!up && qu > 2) g.open = at + 4;
+    const st = up ? clamp((b.head - 50) * .18 + (dmg - 5) * 1.25 + (hot ? 4 : 0) - b.s["투지"] * .3, 0, 45) * moKO(a) * refOf(F).st * (1 + b.chin / 100) : 0;
+    if (up && rnd(G) * 100 < st) { F.s = Math.min(RS - .1, at + .5); act(F, F.s, i, "rise", {}); finish(F, i, "TKO", t); return say(F, i, "poundko", pick(G, [`${A}의 박치기가 얼굴에 그대로 꽂힙니다! ${j(B, "이/가")} 막지 못합니다! 심판이 말립니다!`, `위에서 찍은 박치기! ${B}, 더는 막지 못합니다! 심판이 뛰어듭니다!`]), { ...base, hit: true, dmg: Math.round(dmg * 10) / 10, big: true }, F.s); }
+  }
+  if (up) { g.work += sum; if (g.work >= WORK) worked(F, s + .3, i); } if (!hit) gdWear(G, F, 1 - i, i, 2.4, .6, last);
+  const D = Math.round(top * 10) / 10, H = [[`위에서 ${A}의 박치기!`, `${j(A, "이/가")} 눌러 놓고 이마로 찍습니다! 박치기 적중!`], [`깔린 ${j(A, "이/가")} 목을 끌어당겨 박치기!`, `아래에서 ${A}의 박치기! ${j(B, "이/가")} 움찔합니다.`], [`등을 잡힌 ${j(A, "이/가")} 뒤통수로 들이받습니다!`]][k], M = [[`${A}의 박치기, ${j(B, "이/가")} 고개를 돌려 피합니다.`], [`깔린 ${j(A, "이/가")} 머리로 받으려 하지만 ${j(B, "이/가")} 고개를 듭니다.`], [`등을 잡힌 ${j(A, "이/가")} 머리를 젖히지만 ${j(B, "이/가")} 고개를 숨깁니다.`]][k];
+  say(F, i, "elbow", hit > 1 ? `위에서 ${A}의 박치기 ${hit}번 적중!` : pick(G, hit ? H : M), hit ? { ...base, hit: true, dmg: D, big: top > 6 } : { ...base, miss: true }, last);
 }
 /* ── 쓰러진 상대의 머리를 차거나 밟기 ── 쓰러뜨린 직후에, 또는 가드 위에서 일어나서. 맞으면 크지만 빗나가면 상대가 일어난다.
    w 고르는 무게, ko 쓰러질 확률 배수, hit 맞힌 뒤 옆을 잡을 때까지 초, out 빗나간 뒤 둘 다 일어설 때까지 초, end 끝낸 동작 초. up 무릎 꿇은 자세에서 일어나는 초, g 바닥에서 한 번 움직일 때마다 고를 확률 */

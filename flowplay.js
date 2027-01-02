@@ -13,7 +13,7 @@ function fpSpans(acts, t0, t1, held) {
   const L = []; let s = held ? null : t0, free = null, down = false; const close = (t, to) => { if (s != null && t - s > .6) L.push({ a: s, b: t, to, k: L.length }); s = null; };
   for (const x of acts) {
     if (free != null && x.s >= free) { s = free; free = null; }
-    if (PR[x.c] || /^(gStruggle|gPound|gElbow|gBackHit)/.test(x.c)) { close(x.s, "pair"); down = x.c === "rise"; free = PR[x.c] && PR[x.c].solo ? x.s + PR[x.c].d : null; continue; }
+    if (PR[x.c] || /^(gStruggle|gPound|gElbow|gButt|gBackHit)/.test(x.c)) { close(x.s, "pair"); down = x.c === "rise"; free = PR[x.c] && PR[x.c].solo ? x.s + PR[x.c].d : null; continue; }
     const c = CL[x.c]; if (!c) continue; if (s == null && !down && c.kind !== "fall" && c.kind !== "loop" && (free != null || !/^(feint|back)$/.test(x.c))) { s = x.s; free = null; }
     if (c.kind === "loop") { close(x.s, "end"); down = true; } else if (c.kind === "fall") { close(x.s + .5, "fall"); down = true; }
   }

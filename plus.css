@@ -83,3 +83,6 @@ body{text-wrap:pretty}
 .dct{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.dct span{background:var(--soft);border-radius:5px;padding:4px 9px;font-size:14px}.dct .up b{color:var(--ok)}.dct .dn b{color:var(--bad)}.bld.one{grid-template-columns:minmax(0,1fr)}
 @media(max-width:700px){.dc{grid-template-columns:minmax(0,1fr);gap:4px;margin-bottom:10px}.dc .figv canvas{height:200px}.dc .figv .seg{display:none}.dcr{padding:5px 0}.dca{margin:8px 0 10px;min-height:50px}}
 .born{margin:6px 0 22px}.bng{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:4px 26px}.born small{display:block;font-size:13px;color:var(--sub);line-height:1.35}.bns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px 20px;margin-top:14px}.bns select{width:100%}.bns small{margin-top:4px}
+/* 휴대폰 경기 화면: 설정은 시계 아래 단추 하나에 숨기고, 반응이 없을 때의 빈 줄까지 중계 글이 쓴다 */
+.cte{display:none}
+@media(max-width:700px){.fh .ctlb{display:flex;width:100%;min-height:44px;margin-top:6px;padding:4px 6px;align-items:center;justify-content:center;gap:6px;background:#2c2c34;color:#fff;font-size:14px;border-radius:6px}.ctlb svg{width:20px;height:20px;flex:none}.ctl .cte{display:block;width:100%;min-height:48px;margin-top:10px}#feed:empty{display:none}}

@@ -79,16 +79,15 @@ const snapNow = () => R.S.map(s => ({ gd: Math.round(gdOf(s)), sta: Math.round(s
 /* 머리 · 이름 · 막대 */
 const hpBars = (s, i) => [["체력", "sta", ""], ["가드", "gd", "gd"], ["머리", "head", "rd"], ["몸통", "body", "rd"], ["다리", "leg", "rd"], ["기세", "mo", "mo"]].map(([n, k, c]) => `<div><span>${n}</span>${`<div class="bar" style="display:block"><i id="hp${i}${k}" class="${c}" style="width:${s[k] || 0}%"></i></div>`}<b id="hn${i}${k}">${s[k] || 0}</b></div>`).join("");
 const cutTag = (s, i) => `<span class="cut" id="ct${i}" ${s.cut ? "" : "hidden"}>출혈 <b>${s.cut}</b></span>`;
-const headView = (s = snapNow(), clock) => `<div class="fh"><div><p class="big">${esc(nm(R.S[0]))}${cutTag(s[0], 0)}${hurtTag(s[0], 0)}</p><div class="hp">${hpBars(s[0], 0)}</div></div><div class="clock"><span id="clk">${clock || (R.round ? "5:00" : "준비")}</span><small id="rdn">${Math.max(1, R.round)}라운드</small></div><div><p class="big">${esc(nm(R.S[1]))}${cutTag(s[1], 1)}${hurtTag(s[1], 1)}</p><div class="hp">${hpBars(s[1], 1)}</div></div></div>`;
+const headView = (s = snapNow(), clock, more = "") => `<div class="fh"><div><p class="big">${esc(nm(R.S[0]))}${cutTag(s[0], 0)}${hurtTag(s[0], 0)}</p><div class="hp">${hpBars(s[0], 0)}</div></div><div class="clw"><div class="clock"><span id="clk">${clock || (R.round ? "5:00" : "준비")}</span><small id="rdn">${Math.max(1, R.round)}라운드</small></div>${more}</div><div><p class="big">${esc(nm(R.S[1]))}${cutTag(s[1], 1)}${hurtTag(s[1], 1)}</p><div class="hp">${hpBars(s[1], 1)}</div></div></div>`;
 /* 보는 방법, 장면, 속도, 소리. 넓은 화면에서는 늘 펼쳐 두고, 휴대폰에서는 설정 단추를 누르면 아래에서 올라온다 */
 const COG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7H13M19 7H20M4 17H5M11 17H20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="7" r="2.7" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="8" cy="17" r="2.7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>`;
-const ctlRow = (n, h) => `<div class="cg"><span>${n}</span>${h}</div>`, ctlNow = () => SPD[opt.spd] + "배속";
-const ctlView = () => `<div class="ctlb"><button data-act="ctl" id="ctlo" aria-expanded="false" aria-controls="ctl">${COG}설정<small id="ctls">${ctlNow()}</small></button><button data-act="toend">라운드 끝으로</button></div>
-  <div class="ctl" id="ctl" role="group" aria-label="경기 보기 설정"><div class="ctlh"><b>경기 보기 설정</b><button data-act="ctl">닫기</button></div>${ctlRow("보기", seg("view", VW, opt.view))}${ctlRow("장면", seg("hl", HL, opt.hl))}${ctlRow("속도", `<div class="row">${seg("spd", SPD.map(s => s + "배속"), opt.spd)}<button data-act="toend">라운드 끝으로</button></div>`)}${ctlRow("소리", sndSeg())}</div><div class="ctlx" data-act="ctl"></div>`;
+const ctlRow = (n, h) => `<div class="cg"><span>${n}</span>${h}</div>`, ctlBtn = `<button class="ctlb" data-act="ctl" id="ctlo" aria-expanded="false" aria-controls="ctl">${COG}설정</button>`;
+const ctlView = () => `<div class="ctl" id="ctl" role="group" aria-label="경기 보기 설정"><div class="ctlh"><b>경기 보기 설정</b><button data-act="ctl">닫기</button></div>${ctlRow("보기", seg("view", VW, opt.view))}${ctlRow("장면", seg("hl", HL, opt.hl))}${ctlRow("속도", `<div class="row">${seg("spd", SPD.map(s => s + "배속"), opt.spd)}<button data-act="toend">라운드 끝으로</button></div>`)}${ctlRow("소리", sndSeg())}<button class="cte" data-act="toend">라운드 끝으로</button></div><div class="ctlx" data-act="ctl"></div>`;
 ACT.ctl = () => { const c = $("#ctl"), o = $("#ctlo"); if (!c) return; const on = c.classList.toggle("on"); o.setAttribute("aria-expanded", on); (on ? c.querySelector("[aria-pressed=true]") : o).focus({ preventScroll: true }); };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !RV && $("#ctl.on")) { e.preventDefault(); ACT.ctl(); } });
 function liveView() {
-  fightEl(`<div class="live">${headView(P.start, "0:00")}<p class="sub hide" style="color:#b9b9c3;margin-top:8px;font-size:14px">체력과 가드는 줄어들고, 머리와 몸통과 다리는 쌓인 충격이에요. 체력이 30 아래면 태클도 주먹도 잘 못 막아요. 다리를 다치면 태클과 킥이, 몸통을 다치면 체력이, 머리를 다치면 조준이 나빠져요.</p><div class="bd ${opt.view === 2 ? "txt" : ""}" id="bd"><div class="pic" id="pic"></div><div class="log" id="log" aria-live="polite"></div></div><div id="feed" aria-label="실시간 반응"></div>
+  fightEl(`<div class="live">${headView(P.start, "0:00", ctlBtn)}<p class="sub hide" style="color:#b9b9c3;margin-top:8px;font-size:14px">체력과 가드는 줄어들고, 머리와 몸통과 다리는 쌓인 충격이에요. 체력이 30 아래면 태클도 주먹도 잘 못 막아요. 다리를 다치면 태클과 킥이, 몸통을 다치면 체력이, 머리를 다치면 조준이 나빠져요.</p><div class="bd ${opt.view === 2 ? "txt" : ""}" id="bd"><div class="pic" id="pic"></div><div class="log" id="log" aria-live="polite"></div></div><div id="feed" aria-label="실시간 반응"></div>
   <div id="ord" aria-label="경기 중 외치기">${orderView()}</div>
   ${ctlView()}</div>`);
   picView();
@@ -101,7 +100,7 @@ function picView() {
   else el.innerHTML = "";
   if (opt.view < 2) el.insertAdjacentHTML("beforeend", `<div class="docb" id="docb" hidden></div>`);
 }
-ACT.view = v => { opt.view = +v; saveOpt(); $("#bd").className = "bd " + (opt.view === 2 ? "txt" : ""); picView(); marks("view", +v); }; ACT.spd = v => { opt.spd = +v; saveOpt(); marks("spd", +v); $("#ctls").textContent = ctlNow(); };
+ACT.view = v => { opt.view = +v; saveOpt(); $("#bd").className = "bd " + (opt.view === 2 ? "txt" : ""); picView(); marks("view", +v); }; ACT.spd = v => { opt.spd = +v; saveOpt(); marks("spd", +v); };
 const saveOpt = () => { try { localStorage.setItem(KEY + "-opt", JSON.stringify(opt)); } catch (e) { } }, marks = (a, v) => document.querySelectorAll(`[data-act=${a}]`).forEach((b, i) => b.setAttribute("aria-pressed", i === v));
 const clk = t0 => { const t = Math.floor(t0); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
 ACT.calc = v => { P.open = P.open === +v ? -1 : +v; logView(); };
