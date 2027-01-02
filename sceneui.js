@@ -21,11 +21,13 @@ function clipOpen() {
 /* 뼈가 나간 장면은 부딪친 순간에 멈춰 BONE_T 초 동안 속을 비춘다. t 는 그 시간까지 더한 시각 */
 const boneLen = () => RV.c.bone ? BONE_T : hitLen();
 function clipSeek(t) {
-  const c = RV.c, s = RV.s; RV.bt = clamp(t - c.T, 0, boneLen()); t -= RV.bt; RV.sc = null; RV.real = anatOk; s.xray = RV.bt > 0 && RV.bt < boneLen() ? c.bone ? { ...c.bone, t: RV.bt, real: RV.real } : { hv: 1, t: RV.bt } : null; s.drops = []; s.fx = null; s.tired = c.snap.map(tiredOf); s.dmg = c.snap.map(h => h.leg / 110); s.cut = c.snap.map(h => (h.cut || 0) / 100); s.hurt = c.snap.map(h => [h.head / 100, h.body / 100]); s.eye = c.eye;
+  const c = RV.c, s = RV.s; RV.bt = clamp(t - c.T, 0, boneLen()); t -= RV.bt; RV.sc = null; RV.real = anatOk; s.xray = RV.bt > 0 && RV.bt < boneLen() ? c.bone ? { ...c.bone, t: RV.bt, real: RV.real } : { hv: 1, t: RV.bt } : null; s.snapd = null; s.drops = []; s.fx = null; s.tired = c.snap.map(tiredOf); s.dmg = c.snap.map(h => h.leg / 110); s.cut = c.snap.map(h => (h.cut || 0) / 100); s.hurt = c.snap.map(h => [h.head / 100, h.body / 100]); s.eye = c.eye;
   RV.rp = new Replay(s, c.acts, c.tr); RV.rp.s = c.s0; if (c.tr.length) s.place(RV.rp.at(c.s0), 0); if (c.g0) s.play(c.g0.n || GLOOP[c.g0.pos || 0], c.g0.top, {});
   while (RV.rp.s < t - .001) { const h = Math.min(t - RV.rp.s, t - RV.rp.s > 1.5 ? .034 : .017); RV.rp.step(h); s.frame(); } s.vw = null; clipBar(); RV.key = ""; hitDraw(1);
 }
-const clipBar = () => { const r = $("#rvr"); if (r) { const v = clamp((RV.rp.s + RV.bt - RV.a) / (RV.z + boneLen() - RV.a), 0, 1); r.value = Math.round(v * 1000); r.style.setProperty("--p", v * 100 + "%"); } const p = $("#rvp"); if (p) p.textContent = RV.play ? "멈춤" : RV.rp.s >= RV.z - .01 ? "한 번 더" : "재생"; };
+/* 다시 보기에서도 부딪친 순간부터 정강이가 꺾여 있다 */
+const clipSnap = () => { const c = RV.c, b = c.bone; RV.s.snapd = b && b.part === "정강이" && b.g > 1 && RV.rp.s >= c.T - .18 ? { v: b.v, side: b.side, t: RV.rp.s - c.T } : null; };
+const clipBar = () => { if (RV) clipSnap(); const r = $("#rvr"); if (r) { const v = clamp((RV.rp.s + RV.bt - RV.a) / (RV.z + boneLen() - RV.a), 0, 1); r.value = Math.round(v * 1000); r.style.setProperty("--p", v * 100 + "%"); } const p = $("#rvp"); if (p) p.textContent = RV.play ? "멈춤" : RV.rp.s >= RV.z - .01 ? "한 번 더" : "재생"; };
 function clipRun(dt) {
   if (!RV.play) return; const c = RV.c; if (RV.hv && RV.rp.s >= c.T - .001 && RV.bt < HIT_T) { if (hitWait() && RV.wt < 3) { if (!RV.wt) { RV.wt = .001; hitBar(); } RV.wt += dt; return; } RV.bt = Math.min(HIT_T, RV.bt + dt); RV.s.xray = RV.bt < HIT_T ? { hv: 1, t: RV.bt } : null; hitDraw(dt); clipBar(); return; }
   if (c.bone && RV.rp.s >= c.T && RV.bt < BONE_T) { /* 뼈 그림을 아직 받는 중이면 부딪친 순간에서 3초까지 기다린다 */ if (!RV.bt) { if (!anatOk && anatWait && RV.wt < 3) { RV.wt += dt; return; } RV.real = anatOk; } const b0 = RV.bt; RV.bt = Math.min(BONE_T, RV.bt + dt); RV.s.xray = RV.bt < BONE_T ? { ...c.bone, t: RV.bt, real: RV.real } : null; if (b0 < BONE_HIT && RV.bt >= BONE_HIT && sndOn()) feelHit("머리", 1); hitDraw(dt); clipBar(); return; }

@@ -161,9 +161,6 @@ nav button{gap:7px}
 .vo .kv{padding-bottom:0}
 .vb{margin:7px 0 4px}
 .vt{gap:4px 10px;font-size:12px}
-#feed{gap:7px;margin-top:9px}
-.lp{padding:6px 7px;gap:7px;font-size:13px}
-.lp b{font-size:12px}
 .weigh{margin-top:10px}
 .ann{padding:13px 0 10px}
 .ann .big{font-size:16px}
@@ -203,8 +200,6 @@ h2{font-size:15px}
 .fw{padding:7px 9px calc(9px + env(safe-area-inset-bottom,0px))}
 .live .bd{gap:6px;margin-top:6px}
 .log div:first-child{font-size:14px}
-#feed{margin-top:6px}
-.lp{padding:4px 7px}
 .ctl{margin-top:6px;gap:4px}
 .ctl .seg button{padding:4px;min-height:37px}
 .ctl .row{gap:4px}
@@ -231,9 +226,6 @@ h2{font-size:15px}
 }
 .ff{font-size:12px;padding:4px 7px}
 .fight .sheet>.sub+.tb{margin-top:12px}
-@media(max-width:760px) and (max-height:720px){.lp{padding:4px 7px;font-size:12px}
-.lp b{margin-right:6px}
-}
 @media(max-width:700px){.ctlb{gap:4px;margin-top:6px}
 .ctlb button{min-height:39px;padding:4px 6px;gap:6px}
 .ctlb small{font-size:12px}
@@ -660,6 +652,21 @@ h2 .nk{font-size:14px}
 @media(max-width:700px){.fh .ctlb{min-height:37px;margin-top:4px;padding:4px 4px;gap:4px;font-size:12px}
 .ctl .cte{min-height:40px;margin-top:7px}
 }
+.lp{gap:4px;padding:4px 6px 4px 4px;font-size:11.5px}
+.lp b{margin-right:4px}
+.tcs{margin-top:13px}
+.tc u{font-size:11.5px;padding:4px 5px}
+.tc strong.in{font-size:15px}
+.tc>i{font-size:11.5px;margin-top:auto}
+.tcl b i{font-size:11.5px;padding:1px 4px;margin-left:4px}
+.tcg{gap:7px;padding:7px 9px;margin:0 0 13px}
+.tcg small{font-size:11.5px}
+.tcbk{margin:0 0 12px}
+.tcbk summary{padding:9px}
+.tcbk p{margin:7px 0}
+.tcbk ul{margin:0;padding:0}
+.tcbk li{gap:2px 7px;padding:6px 0}
+.tcbk li small{font-size:12px}
 .rvw{margin:auto 0}
 .rv .rvw canvas{margin:0}
 .hvc{gap:4px}

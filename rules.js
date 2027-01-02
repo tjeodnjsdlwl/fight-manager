@@ -51,22 +51,52 @@ const BONE_KIND = { "정강이": "뼈", "손": "뼈", "갈비": "뼈", "무릎":
 /* who = 부러뜨린 쪽, v = 다친 쪽. at 은 부딪친 순간 */
 function snapIt(F, v, part, side, g, s, by, txt, x = {}) { F.S[v].bone.push({ part, side, g }); say(F, 1 - v, "step", txt, { big: true, bone: { v, part, side, g }, at: s, tech: by, ...x }, s + .08); }
 /* 부러져서 못 싸우면 그 자리에서 끝 */
-function snapEnd(F, v, s, by) { act(F, s + .05, v, "koS"); act(F, s + 1, 1 - v, "cheer"); finish(F, 1 - v, "TKO", by); F.s = s; }
-/* 정강이로 받아 냈을 때 찬 쪽의 정강이. 세게 찰수록 위험하다. 끝나면 참 */
+function snapEnd(F, v, s, by) { const x = by === "정강이 골절" && boneAt(F.S[v], "정강이"); if (x) { /* 꺾인 다리를 딛으려다 주저앉는다 */ act(F, s + .5, v, x.side === leadOf(F.S[v]) ? "shinL" : "shinR"); act(F, s + 2.2, 1 - v, "cheer"); finish(F, 1 - v, "TKO", by); F.s = s + .5; return; } act(F, s + .05, v, "koS"); act(F, s + 1, 1 - v, "cheer"); finish(F, 1 - v, "TKO", by); F.s = s; }
+/* 정강이로 받아 냈을 때 찬 쪽의 정강이. 이미 다리를 다친 채 찼을 때만 상한다. 쌓인 데미지가 클수록, 세게 찰수록 잘 부러지고,
+   금이 간 다리로 또 차다 막히면 완전히 부러진다. 끝나면 참. SHIN = [부러지기 시작하는 다리 데미지, 기본 확률, 금 간 다리의 배수] */
+const SHIN = [20, .014, 5], shinP = (a, hurt) => a.leg < SHIN[0] ? 0 : clamp(SHIN[1] * hurt * (.3 + (a.leg - SHIN[0]) / 28) * (boneAt(a, "정강이") ? SHIN[2] : 1), 0, .5);
 function shinRisk(G, F, i, t, hurt, s) {
-  const a = F.S[i]; if (boneAt(a, "정강이")) return false; const side = armOf(a, t), p = .0021 * hurt * (.5 + a.f.hid["부상 위험"] * .05) * (a.f.weak && a.f.weak["정강이"] ? 1.6 : 1); if (rnd(G) >= p) return false;
-  const A = nm(a), end = rnd(G) < .16; a.leg = Math.max(a.leg, Math.min(108, a.leg + 16));
-  snapIt(F, i, "정강이", side, end ? 2 : 1, s, t, end ? `${A}의 ${side} 정강이가 부러졌습니다! 심판이 바로 말립니다!` : `${A}, 막힌 ${side} 다리를 절뚝입니다. 정강이에 금이 간 것 같습니다!`, end ? { mv: "ko", stop: 1 } : {}); if (end) snapEnd(F, i, s, "정강이 골절"); return end;
+  const a = F.S[i], was = boneAt(a, "정강이"); if (was && was.g > 1) return false; const side = was ? was.side : armOf(a, t), p = shinP(a, hurt) * (.5 + a.f.hid["부상 위험"] * .05) * (a.f.weak && a.f.weak["정강이"] ? 1.6 : 1); if (rnd(G) >= p) return false;
+  const A = nm(a), lg = Math.round(a.leg), end = !!was || rnd(G) < clamp(.15 + (a.leg - SHIN[0]) * .007, .15, .6); a.leg = Math.max(a.leg, Math.min(108, a.leg + 16)); if (was) a.bone = a.bone.filter(x => x !== was);
+  snapIt(F, i, "정강이", side, end ? 2 : 1, s, t, end ? was ? `금이 간 ${side} 다리로 또 찼습니다! 체크에 걸려 ${A}의 정강이가 부러졌습니다! 심판이 바로 말립니다!` : `다친 다리로 찬 킥이 체크에 걸렸습니다! ${A}의 ${side} 정강이가 부러졌습니다! 심판이 바로 말립니다!` : `데미지가 ${lg}까지 쌓인 다리로 찼다가 막혔습니다! ${A}, ${side} 정강이에 금이 간 것 같습니다!`, end ? { mv: "ko", stop: 1 } : {}); if (end) snapEnd(F, i, s, "정강이 골절"); else act(F, s + .42, i, "buckle"); return end;
 }
 /* 다리와 몸통을 맞은 쪽. 끝나면 참 */
 function hitRisk(G, F, i, t, q, s) {
-  const v = 1 - i, b = F.S[v], B = nm(b), side = leadOf(b), w = k => (.5 + b.f.hid["부상 위험"] * .05) * (b.f.weak && b.f.weak[k] ? 1.6 : 1); if (q < 4) return false;
+  const v = 1 - i, b = F.S[v], B = nm(b), side = leadOf(b), w = k => (.5 + b.f.hid["부상 위험"] * .05) * (b.f.weak && b.f.weak[k] ? 1.6 : 1) * (1 + BX(F.S[i], "bone") / 100); if (q < 4) return false;
   const t0 = baseT(t); if (t0 === "오블리크 킥" && !boneAt(b, "무릎") && rnd(G) < (q === 5 ? .075 : .03) * w("무릎")) {
     const end = rnd(G) < .22; b.leg = Math.min(108, b.leg + 20); snapIt(F, v, "무릎", side, end ? 2 : 1, s, t, end ? `${B}의 ${side} 무릎이 뒤로 꺾였습니다! 일어서지 못합니다. 경기 끝!` : `${B}의 ${side} 무릎이 꺾입니다! 안쪽이 상한 것 같습니다.`, end ? { mv: "ko", stop: 1 } : {}); if (end) snapEnd(F, v, s, "무릎 부상"); return end;
   }
   if (t0 === "카프킥" && b.leg > 28 && !boneAt(b, "종아리") && rnd(G) < .045 * w("종아리")) { b.leg = Math.min(108, b.leg + 12); snapIt(F, v, "종아리", side, 1, s, t, `${B}, ${side} 종아리를 붙잡습니다! 근육이 찢어진 것 같습니다!`); }
   if (["보디킥", "니킥", "보디 훅"].includes(t0) && q === 5 && b.body > 14 && !boneAt(b, "갈비") && rnd(G) < .05 * w("갈비")) { b.body += 6; b.sta = Math.max(0, b.sta - 8); snapIt(F, v, "갈비", /* 마주 서 있어서 왼손발은 상대 오른쪽에 닿는다 */ armOf(F.S[i], t) === "왼" ? "오른" : "왼", 2, s, t, `${B}, 옆구리를 감쌉니다! 갈비뼈가 부러진 것 같습니다!`); }
   return false;
+}
+
+/* ── 얼굴과 머리의 부상 ── 센 정타가 얼굴에 들어갔을 때. 확률은 정타 한 번에 %, 경기는 눈이 터졌을 때만 멈춘다 */
+const FACE_P = { "코": 1.15, "치아": .9, "턱": .34, "눈": .26 }, FACE_X = { "팔꿈치": 1.5, "박치기": 2, "하이킥": 1.6, "백스핀 엘보": 2.2, "플라잉 니": 2.4, "사커킥": 2.2, "뛰어 밟기": 2.4, "니킥": 1.5 };
+/* 닥터가 들어와 살펴보는 부상과, 보고 나서 경기를 멈출 확률 % (단계마다) */
+const DOC_SEE = { "눈": [0, 55, 100], "턱": [0, 0, 40], "코": [0, 0, 15], "치아": [0, 0, 5] }, DOC_SAY = { "눈": ["", "눈앞에 손가락을 펴 보이며 몇 개로 보이는지 묻습니다.", "눈꺼풀을 들어 보고는 바로 고개를 젓습니다."], "턱": ["", "", "턱을 잡고 입을 다물어 보라고 합니다."], "코": ["", "", "코를 만져 보며 숨이 쉬어지는지 묻습니다."], "치아": ["", "", "입을 벌려 빠진 이가 목에 걸리지 않았는지 봅니다."] };
+const faceAt = (s, part) => (s.face || []).find(x => x.part === part);
+function faceRisk(G, F, i, t, dmg, s) {
+  const v = 1 - i, b = F.S[v], B = nm(b), m = (FACE_X[baseT(t)] || 1) * clamp(dmg / 7, .6, 1.8) * (.5 + b.f.hid["부상 위험"] * .05) * (1 - BX(b, "heal") / 100) * (1 + BX(F.S[i], "bone") / 100), z = rnd(G) * 100; let q = z;
+  const part = Object.keys(FACE_P).find(k => (q -= FACE_P[k] * m) <= 0); if (!part || faceAt(b, part)) return false;
+  const u = rnd(G), side = (TECH[t] ? armOf(F.S[i], t) : rnd(G) < .5 ? "왼" : "오른") === "왼" ? "오른" : "왼", g = part === "눈" ? u < .04 ? 2 : u < .2 ? 1 : 0 : part === "코" ? u < .1 ? 2 : 1 : part === "치아" ? u < .15 ? 2 : u < .75 ? 1 : 0 : u < .45 ? 2 : 1;
+  (b.face = b.face || []).push({ part, side: part === "눈" ? side : "", g }); if (BX(F.S[i], "bone")) { b.sta = Math.max(0, b.sta - 8); b.head += 5; } const put = (txt, x = {}) => say(F, i, "step", txt, { big: true, face: { v, part, g }, tech: t, ...x }, s + .08);
+  if (part === "코") { b.cut += 4; b.sta = Math.max(0, b.sta - 4); put(g > 1 ? `${B}의 코가 완전히 주저앉았습니다! 숨을 입으로 쉽니다!` : `${B}의 코뼈가 부러진 것 같습니다! 코피가 쏟아집니다!`); }
+  if (part === "치아") put(g > 1 ? `${B}의 이가 여러 개 튀어나옵니다! 매트에 떨어집니다!` : g ? `${B}의 앞니가 부러졌습니다! 마우스피스를 고쳐 뭅니다.` : `${B}, 입을 감쌉니다. 앞니에 금이 간 것 같습니다.`);
+  if (part === "턱") { b.head += 6; put(g > 1 ? `${B}의 턱이 부러진 것 같습니다! 입을 다물지 못합니다!` : `${B}의 턱이 옆으로 빠졌습니다! 손으로 밀어 맞춥니다.`); }
+  if (part === "눈") { b.sw[side === "왼" ? 0 : 1] = Math.max(b.sw[side === "왼" ? 0 : 1], g ? 90 : 30); put(g > 1 ? `${B}의 ${side}쪽 눈이 터졌습니다! 심판이 급히 경기를 멈춥니다!` : g ? `${B}, ${side}쪽 눈앞이 번쩍한 뒤 잘 안 보인다고 합니다!` : `${B}, ${side}쪽 눈을 비빕니다. 눈이 긁혔습니다.`); }
+  if (DOC_SEE[part][g] && !b.docF) b.docF = { part, g, side: part === "눈" ? side + "쪽 " : "", s };
+  return false;
+}
+/* 경기가 끝난 뒤의 진단. 경기 중에 드러난 것은 그대로, 나머지는 쌓인 충격으로. put(곳, 단계, 까닭, 쪽) */
+const FACE_WHY = { "코": "경기 중에 코를 맞아 부러짐", "치아": "경기 중에 입을 맞음", "턱": "경기 중에 턱을 맞음", "눈": "경기 중에 눈을 맞음" };
+function moreHurt(G, f, s, a, R, koed, risk, put) {
+  (s.face || []).forEach(x => put(x.part, x.g, FACE_WHY[x.part], x.side)); const t = R.by, big = FACE_X[baseT(t)] || (t === "파운딩" ? 1.2 : 1), p = (v, fn) => { if (rnd(G) < v * risk) fn(rnd(G)); };
+  const head = koed && ((TECH[t] || {}).a === "머리" || t === "파운딩"), by = `${t} ${R.how}`;
+  if (head) { p(.035 * big, u => put("두개골", u < .1 ? 2 : u < .4 ? 1 : 0, by)); if (!faceAt(s, "턱")) p(.05 * big, u => put("턱", u < .2 ? 2 : u < .5 ? 1 : 0, by)); p(.02, u => put("목", u < .06 ? 2 : u < .3 ? 1 : 0, "쓰러지며 목이 꺾임")); }
+  if (!faceAt(s, "코") && s.head > 35) p((s.head - 30) / 500, () => put("코", 0, `머리 충격 ${Math.round(Math.min(100, s.head))}`)); if (s.head > 50) p(.02, () => put("귀", 1, "귀 쪽을 세게 맞음"));
+  if (s.body > 30) p((s.body - 20) / 420, u => put("내장", u < .05 ? 2 : u < .3 ? 1 : 0, `몸통 충격 ${Math.round(Math.min(100, s.body))}`));
+  if (a.ctrl > 90) p(.05, u => put("귀", u < .12 ? 2 : 0, `${Math.floor(a.ctrl / 60)}분 ${Math.round(a.ctrl % 60)}초 동안 깔려 있었음`)); if (a.td > 2) p(.03, u => put("목", u < .15 ? 1 : 0, `${a.td}번 넘어감`)); p(.015, u => put("발목", u < .08 ? 2 : u < .3 ? 1 : 0, "경기 중에 발목이 비틀림"));
 }
 
 /* ── 조르기 버티기 ── 투지가 높으면 탭을 치지 않는다. 빠져나올 틈은 10% 남짓, 못 빠져나오면 관절이 상하거나 정신을 잃는다 */
@@ -120,8 +150,8 @@ const gasSay = (G, F) => F.S.forEach((s, i) => { if (s.gasN || s.sta > 12 || F.g
 /* ── 다친 몸이 기술에 미치는 영향. 값은 0(멀쩡)~1(가장 나쁨), HB 는 가장 나쁠 때의 크기(%p 또는 비율) ── */
 const HB = { on: .82, tdA: 26, tdD: 20, kick: 9, kickD: .28, kickU: .55, punchD: .12, up: 11, clL: 12, burn: .4, rest: .5, open: 7, aim: 9, ctr: .4, grip: 14, slip: 5, rib: 8, combo: .3 };
 const legBad = s => HB.on * clamp((s.leg - 12) / 80 + (boneAt(s, "무릎") ? .4 : 0) + (boneAt(s, "정강이") ? .3 : 0) + (boneAt(s, "종아리") ? .15 : 0), 0, 1);
-const bodyBad = s => HB.on * clamp((s.body - 10) / 65 + (boneAt(s, "갈비") ? .35 : 0), 0, 1);
-const headBad = s => HB.on * clamp((s.head - 35) / 65, 0, 1);
+const bodyBad = s => HB.on * clamp((s.body - 10) / 65 + (boneAt(s, "갈비") ? .35 : 0), 0, 1), breathBad = s => faceAt(s, "코") ? .15 * faceAt(s, "코").g : 0; /* 코가 부러지면 쉬는 시간에 숨이 덜 돌아온다 */
+const headBad = s => HB.on * clamp((s.head - 35) / 65 + (faceAt(s, "턱") ? .2 : 0), 0, 1);
 const gripBad = s => HB.on * clamp((s.brk ? .65 : 0) + (boneAt(s, "팔꿈치") ? .65 : 0), 0, 1);
 const badL = (L, n, v) => { if (Math.abs(v) >= 1) L.push([n, v]); };
 /* 넘어뜨리기: 파고드는 힘은 다리에서, 잡는 힘은 손에서 */

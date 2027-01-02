@@ -17,11 +17,13 @@ function anatPose(J) {
   return P;
 }
 const figLooks = new WeakMap();
-const figLook = L => { let k = figLooks.get(L); if (!k) { const h = [...(L.skin + L.hair + (L.beard || ""))].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7); figLooks.set(L, k = { skin: L.skin, hair: L.hair, hairStyle: L.hs || ((h >>> 3) % 5 < 2 ? "buzz" : "short"), beard: L.beard ? 1 : 0, shorts: L.short, trim: "#f3f3f5", glove: L.bare ? L.skin : "#1c1c21", wrap: L.bare ? L.skin : L.short, ...(L.top ? { top: L.top, pants: L.pants, shoe: L.shoe, trim: L.short } : {}), wd: [] }); } return k; };
+/* 맨손: 장갑 자리를 칠하는 식이 색을 밝히므로 그만큼 어둡게 준다 */
+const figHand = c => "#" + [1, 3, 5].map(i => Math.max(0, Math.round((parseInt(c.slice(i, i + 2), 16) - 7) / 1.4)).toString(16).padStart(2, "0")).join("");
+const figLook = L => { let k = figLooks.get(L); if (!k) { const h = [...(L.skin + L.hair + (L.beard || ""))].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7); figLooks.set(L, k = { skin: L.skin, hair: L.hair, hairStyle: L.hs || ((h >>> 3) % 5 < 2 ? "buzz" : "short"), beard: L.beard ? 1 : 0, shorts: L.short, trim: "#f3f3f5", glove: L.bare ? L.hand || figHand(L.skin) : "#1c1c21", wrap: L.bare ? L.skin : L.short, ...(L.top ? { top: L.top, pants: L.pants, shoe: L.shoe, trim: L.short } : {}), wd: [] }); } return k; };
 /* 다친 자리: 쉬는 자세의 몸 좌표(m). x 앞, y 위, z 오른쪽이 + */
 function figWounds(J, w, beard) {
   const o = [], bru = (x, y, z, r, k) => k > .02 && o.push([[x, y, z, r], [1, Math.min(1, k), 0, 0]]), run = (x, y, z, l, wd, k = .95) => o.push([[x, y, z, .05], [2, k, l, wd]]), s = J.m > 0 ? -1 : 1 /* 앞다리 쪽 */;
-  if (J.dm > .05) { bru(-.01, .33, .165 * s, .1, .3 + J.dm); bru(.03, .68, .16 * s, .11, J.dm * 1.1); }
+  if (J.brk) bru(.03, .295, J.brk * .165, .075, .95); if (J.dm > .05) { bru(-.01, .33, .165 * s, .1, .3 + J.dm); bru(.03, .68, .16 * s, .11, J.dm * 1.1); }
   if (!w) return o; const ey = beard ? 1.67 : 1.686, e = w.eye === "왼쪽" ? -1 : 1;
   if (w.head > .25) { bru(.105, ey - .012, .036 * e, .034, (w.head - .15) * 1.2); bru(.09, ey - .045, -.05 * e, .034, (w.head - .35) * 1.2); }
   if (w.body > .25) { bru(.085, 1.13, .1, .075, (w.body - .15) * 1.1); bru(.07, 1.16, -.11, .075, (w.body - .15) * 1.1); }
@@ -31,8 +33,14 @@ function figWounds(J, w, beard) {
 /* 게임 좌표 → 화면. 옛 그림은 깊이를 옆으로 밀어 그리므로 뼈 장면도 이 값을 같이 쓴다 [옆으로, 아래로] */
 const figZ = () => figOn < 2 ? [0, .1] : [.3, .2];
 const figPj = (W, { cam, S, gy }) => (p, r = 0) => [W / 2 + (p[0] - cam) * S, gy - (p[1] - .02) * S + p[2] * .1 * S, r * S];
+/* 부러진 정강이: 꺾이는 곳, 꺾이는 축, 각도. x = { k 다친 다리 l r, t 부러진 뒤 흐른 초 }. 다리가 누우면 아래로, 서 있으면 앞으로 꺾인다 */
+function figBreak(P, x, d) {
+  const K = P[x.k + "Kn"], A = P[x.k + "An"], u = V.nor(V.sub(A, K)), T = V.nor([d * .8, -1, .25]), ax = V.cross(u, T), n = Math.hypot(...ax), t = x.t, e = t < 0 ? 0 : 1.2 * (1 - Math.exp(-t / .045) * Math.cos(t * 26)) + .12 * Math.exp(-t * 2.2) * Math.sin(t * 24);
+  return { c: V.lerp(K, A, .5), s: x.k === "l" ? -1 : 1, a: n > .05 ? V.mul(ax, 1 / n) : [0, 0, d], e: Math.max(0, e) };
+}
 function figDraw(c, F, fx, pj) {
-  const figs = F.map(J => { const k = figLook(fx.look[J.i]); return { P: anatPose(J), look: { ...k, mo: J.Q.mo, wd: figWounds(J, fx.wound?.[J.i], k.beard) } }; });
+  const figs = F.map(J => { const k = figLook(fx.look[J.i]); return { P: anatPose(J), look: { ...k, mo: J.Q.mo, wd: figWounds(J, fx.wound?.[J.i], k.beard), ...(fx.brk && fx.brk.v === J.i && fx.brk.t > -.01 ? { bk: figBreak(anatPose(J), fx.brk, J.d > 0 ? 1 : -1) } : {}) } }; }).concat(fx.ext || []);
+  if (fx.brk && fx.brk.dx) F.forEach((J, i) => { if (J.i !== fx.brk.v) return; const P = figs[i].P = { ...figs[i].P }; for (const k in P) if (k !== "face" && Array.isArray(P[k])) P[k] = [P[k][0] + fx.brk.dx, P[k][1], P[k][2]]; if (figs[i].look.bk) figs[i].look.bk.c = [figs[i].look.bk.c[0] + fx.brk.dx, figs[i].look.bk.c[1], figs[i].look.bk.c[2]]; });
   figPace(); if (figs.length) ANATKIT.BODY.draw(c, figs, { S: fx.S, pj, k: FQ[fq.i] });
 }
 /* 화면이 1초에 38장보다 느리면 몸의 선명도를 한 칸씩 낮춘다. 낮춰도 그대로면 되돌리고 그만둔다 */

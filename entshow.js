@@ -171,5 +171,5 @@ class Show {
 }
 /* 네 장면을 섞어 한 바퀴씩 돈다. 바퀴가 바뀔 때도 같은 장면이 연달아 나오지 않는다 */
 const next = G => { if (!Array.isArray(G.entQ) || !G.entQ.length) { const A = [0, 1, 2, 3]; for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [A[i], A[j]] = [A[j], A[i]]; } if (A[0] === G.entL) A.push(A.shift()); G.entQ = A; } return G.entL = G.entQ.shift(); };
-return { Show, next, SAY };
+return { Show, next, SAY, joints, walkPose, standPose, coach };
 })();

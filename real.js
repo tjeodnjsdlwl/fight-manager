@@ -28,7 +28,7 @@ function swell(F, v, arm, dmg, s) {
 /* 부은 눈 쪽으로 들어오는 공격은 잘 안 보인다. 붓기 25 에서 +1, 60 이면 +8 */
 const blind = (b, arm) => clamp((b.sw[arm === "오른" ? 0 : 1] - 20) * .2, 0, 8);
 const eyeName = v => v >= SW2 ? "감김" : "부음";
-const hurtList = s => [...(s.brk ? [`${s.brk}손 부러짐`] : []), ...(s.bone || []).filter(x => x.part !== "손").map(x => `${x.part === "갈비" ? "" : x.side + " "}${boneName(x)}`), ...(s.sw || []).flatMap((v, k) => v >= SW1 ? [`${EYE[k]} ${eyeName(v)}`] : [])];
+const hurtList = s => [...(s.brk ? [`${s.brk}손 부러짐`] : []), ...(s.bone || []).filter(x => x.part !== "손").map(x => `${x.part === "갈비" ? "" : x.side + " "}${boneName(x)}`), ...(s.face || []).filter(x => x.g).map(x => `${x.side ? x.side + "쪽 " : ""}${boneName(x)}`), ...(s.sw || []).flatMap((v, k) => v >= SW1 ? [`${EYE[k]} ${eyeName(v)}`] : [])];
 
 /* ── 라운드 사이 1분: 두 가지만 ── */
 const cutKeep = (s, on) => s.cutman ? (on ? .5 : .75) : on ? .65 : .92;

@@ -61,7 +61,7 @@ function draw2d(c,W,H,F,fx={}){
   blob(q(.074,.004,.019),q(.05,.036,.017),L.skin);c.strokeStyle=L.shade;c.lineWidth=lw*.6;c.beginPath();for(const y of[.006,.022]){c.moveTo(...q(.09,y).slice(0,2));c.lineTo(...q(.062,y+.004).slice(0,2))}c.stroke();
   blob(q(.014,.032,.014),q(.044,.03,.012),L.skin)};
  drawWet(c,fx.wet,P,S,1);
- if(nw){if(figOn)figDraw(c,F,{look:fx.look||LOOK,wound:fx.wound,S},P)}
+ if(nw){if(figOn)figDraw(c,F,{look:fx.look||LOOK,wound:fx.wound,S,ext:fx.ext,brk:fx.brk},P)}
  const parts=[];
  const piece=(z,L,segs,fill,shade,extra)=>parts.push({z,f(){const pr=segs.map(s=>[P(s[0],s[1]),P(s[2],s[3])]);c.beginPath();pr.forEach(s=>hull(c,s[0],s[1]));c.lineJoin="round";c.lineWidth=lw*2;c.strokeStyle=L.line;c.stroke();c.fillStyle=fill;c.fill("nonzero");
   if(shade){c.save();c.beginPath();pr.forEach(s=>hull(c,s[0],s[1]));c.clip();c.fillStyle=shade;for(const s of pr){const o=Math.max(s[0][2],s[1][2]);c.beginPath();hull(c,[s[0][0]-o*.5,s[0][1]+o*.95,s[0][2]*.95],[s[1][0]-o*.5,s[1][1]+o*.95,s[1][2]*.95]);c.fill()}c.restore()}extra&&extra()}});

@@ -103,7 +103,7 @@ nav button{display:flex;align-items:center;gap:10px}nav svg{width:22px;height:22
 .ipost{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:20px}.ih{display:flex;gap:10px;align-items:center;padding:10px 12px}.ih small{display:block}.ipost canvas{width:100%;height:auto;aspect-ratio:5/4}.ib{padding:12px 14px}.ib p{font-size:17px}
 .vo{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.vo .face{width:44px;height:44px;border-radius:50%}.vo .kv{border:0;padding-bottom:0}.vb{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:10px 0 4px}.vb .v0{background:#1f7a45}.vb .v1{background:#2459d6}.vb .v2{background:var(--red)}.vt{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}.vt .v0{color:#1f7a45}.vt .v1{color:#2459d6}.vt .v2{color:var(--red)}
 /* 경기 중 실시간 글 */
-#feed{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px;min-height:62px}.lp{background:#fff;color:var(--ink);border-radius:8px;padding:8px 10px;display:flex;gap:10px;align-items:center;font-size:15px;line-height:1.35;animation:lp .25s ease-out}.lp .face{width:38px;height:38px;border-radius:50%}.lp b{display:block;font-size:14px}@keyframes lp{from{transform:translateY(10px)}}
+
 .tl .seg{flex-wrap:nowrap}.weigh{margin-top:14px}
 .ent canvas{width:100%;height:min(60vh,560px);border-radius:8px}.ann{padding:18px 0 14px}.ann .sub{color:#b9b9c3}.ann .big{font-size:19px;line-height:1.3}.credits{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px;max-width:560px}.credits small{display:block;color:#b9b9c3;font-size:14px;margin-bottom:4px}.credits .logo2{width:100%}.ent>.go{min-width:280px;min-height:52px}
 /* 휴대폰과 태블릿 */
@@ -129,7 +129,7 @@ section{margin-bottom:28px}h2{font-size:18px}.poster canvas{height:46vw}
 .title .in{padding-bottom:150px}.begin{position:fixed;left:0;right:0;bottom:0;margin:0;background:#17171a;border-top:1px solid #44444d;padding:8px 16px calc(12px + env(safe-area-inset-bottom,0px));z-index:5;flex-wrap:nowrap}.begin label{margin:0}.begin .go{min-height:48px;flex:none;max-width:52%}
 /* 경기: 한 화면에 다 들어옴 */
 .fw{padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px))}.live{display:flex;flex-direction:column;height:calc(100vh - 22px - env(safe-area-inset-bottom,0px));height:calc(100dvh - 22px - env(safe-area-inset-bottom,0px))}.live .bd{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;margin-top:8px}.live .pic{flex:none;height:min(60vw,38vh)}.live .log,.live .txt .log{height:auto;flex:1;min-height:70px}.log div:first-child{font-size:16px}
-#feed{grid-template-columns:minmax(0,1fr);margin-top:8px;min-height:56px;height:56px;overflow:hidden}.lp+.lp{display:none}.lp{height:56px;padding:5px 10px}
+
 .ctl{margin-top:8px;gap:6px}.ctl .seg{flex-wrap:nowrap;width:100%}.ctl .seg button{flex:1;padding:4px;min-height:44px}.ctl .row{width:100%;flex-wrap:nowrap;gap:6px}.ctl .row>button{flex:none;padding:8px 12px}
 .hp{margin-top:4px;gap:2px}.fh .big{font-size:16px}
 .tb{gap:12px}.tl{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:6px;margin-bottom:6px}.tl .fl{margin:0;font-size:14px;line-height:1.25}.tl>.sub{grid-column:2;margin:0}.tl .seg{gap:3px}.tl .seg button{flex:1;padding:3px 2px;font-size:14px;line-height:1.2;min-height:46px}
@@ -145,7 +145,7 @@ section{margin-bottom:28px}h2{font-size:18px}.poster canvas{height:46vw}
 .fight .sheet>.sub+.tb{margin-top:16px}
 .log{color-scheme:dark}
 /* 키가 작은 휴대폰: 반응은 한 줄로, 그림과 중계 글에 자리를 줌 */
-@media(max-width:760px) and (max-height:720px){.live .pic{height:max(150px,min(76vw,calc(100vh - 474px)));height:max(150px,min(76vw,calc(100dvh - 474px)))}.live .log{min-height:76px}#feed{height:34px;min-height:34px}.lp{height:34px;padding:4px 10px;font-size:14px}.lp .face{display:none}.lp p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lp b{display:inline;margin-right:8px}}
+@media(max-width:760px) and (max-height:720px){.live .pic{height:max(150px,min(76vw,calc(100vh - 474px)));height:max(150px,min(76vw,calc(100dvh - 474px)))}.live .log{min-height:76px}}
 /* 휴대폰: 보기, 장면, 속도, 소리는 설정 단추 안에. 남은 자리는 그림과 중계 글에 */
 .ctlb,.ctlh,.ctlx,.cg>span{display:none}.cg{display:contents}
 @media(max-width:700px){

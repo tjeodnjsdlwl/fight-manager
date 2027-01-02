@@ -261,7 +261,7 @@ function train(G, f) {
   if (!f.plan.includes("감량")) f.kg = +(f.kg + (f.base - f.kg) * .16).toFixed(2);
   f.gain = got; f.risk = danger; f.zr = zr; /* 곳마다 다칠 확률 */
   if (!hurt && rnd(G) < danger) {
-    const r = rnd(G); let q = rnd(G) * danger; const part = Object.keys(zr).find(z => (q -= zr[z]) <= 0) || Object.keys(zr)[0];
+    const r = rnd(G); let q = rnd(G) * danger; let part = Object.keys(zr).find(z => (q -= zr[z]) <= 0) || Object.keys(zr)[0]; /* 스파링하다 얼굴을, 뛰다가 발목을 다치기도 한다 */ const odd = rnd(G); if (f.plan.includes("스파링") && odd < .2) part = pick(G, ["코", "치아", "귀", "목"]); else if (odd > .9) part = "발목";
     const inj = makeInjury(G, f, part, r < .7 ? 0 : r < .95 ? 1 : 2, "훈련 중 다침"), book = G.books.find(b => b.a === f.id);
     if (book && f.trust < 60 && rnd(G) < .5) { f.secret = inj; G.ask.push({ k: "secret", f: f.id }); }
     else { f.inj.push(inj); G.ask.push({ k: "care", f: f.id, i: f.inj.length - 1 }); news(G, `${f.name}, 훈련 중 ${inj.name}. ${inj.weeks}주 진단입니다.`, "부상", f.id); }
@@ -269,16 +269,19 @@ function train(G, f) {
 }
 function makeInjury(G, f, part, g, why, side) {
   const e = INJURY[part].g[g]; side = side || (rnd(G) < .5 ? "왼" : "오른");
-  return { part, g, name: e[0], side: ["어깨", "팔꿈치", "손", "정강이", "무릎", "종아리"].includes(part) ? side : "", weeks: e[1], fx: sideFx(e[2], side), re: e[3], af: e[4], afx: sideFx(e[5], side), op: !!e[6], why: why || INJURY[part].why, w: G.week, care: -1 };
+  return { part, g, name: e[0], side: ["어깨", "팔꿈치", "손", "정강이", "무릎", "종아리", "눈", "귀", "발목"].includes(part) ? side : "", weeks: e[1], fx: sideFx(e[2], side), re: e[3], af: e[4], afx: sideFx(e[5], side), op: !!e[6], why: why || INJURY[part].why, w: G.week, care: -1 };
 }
+/* 나아도 영영 돌아오지 않는 것: 빠진 이, 먼 눈 */
+const lostOf = i => (INJURY[i.part] && INJURY[i.part].g[i.g ?? 0] || [])[7] || "";
 /* 감독의 결정: 0 끝까지 쉬기, 1 빨리 복귀, 2 수술 */
-const careInfo = (i, c, h = 0) => ({ weeks: Math.max(1, Math.round(INJURY[i.part].g[i.g][1] * CARE[c][1] * (1 - h))), re: Math.min(90, Math.round(i.re * CARE[c][2])), af: Math.min(90, Math.round(i.af * CARE[c][3])), cost: CARE[c][4] });
+const careInfo = (i, c, h = 0) => ({ weeks: Math.max(1, Math.round(INJURY[i.part].g[i.g][1] * CARE[c][1] * (1 - h))), re: Math.min(90, Math.round(i.re * CARE[c][2])), af: lostOf(i) ? 100 : Math.min(90, Math.round(i.af * CARE[c][3])), cost: CARE[c][4] });
 function setCare(G, f, i, c) { const inj = f.inj[i], q = careInfo(inj, c, roomHeal(G)); if (!inj || inj.care >= 0) return; inj.care = c; inj.weeks = inj.tot = q.weeks; inj.re = q.re; inj.af = q.af; G.money -= q.cost; fitOffers(G, f); }
 /* 다 나을 때까지의 전체 주 수와 나은 정도 0~1. 예전 저장에는 전체 주 수가 없어서 셈한다 */
 const totOf = i => i.tot || Math.max(1, Math.round(INJURY[i.part].g[i.g][1] * CARE[Math.max(0, i.care)][1])), healOf = i => i.care < 0 ? 0 : clamp(1 - i.weeks / totOf(i), 0, 1);
-/* ── 낫기 전에 나가기 ── 경기 날 4주까지 남은 부상만. 머리 부상과 KO 회복 기간은 의사가 막는다 */
+/* ── 낫기 전에 나가기 ── 경기 날 4주까지 남은 부상만. 머리, 눈, 목 부상과 KO 회복 기간은 의사가 막는다 */
+const docNo = i => i.part === "머리" || i.part === "두개골" || ["눈", "목"].includes(i.part) && i.g > 0;
 const EARLY = 4, leftOn = (G, i, week) => i.weeks - (week - G.week);
-const earlyNo = (G, f, week) => f.koW != null && week < f.koW + KO_BAN ? "KO" : f.inj.some(i => i.part === "머리" && leftOn(G, i, week) > 0) ? "머리" : f.inj.some(i => leftOn(G, i, week) > EARLY) ? "아직" : "";
+const earlyNo = (G, f, week) => f.koW != null && week < f.koW + KO_BAN ? "KO" : f.inj.some(i => docNo(i) && leftOn(G, i, week) > 0) ? "머리" : f.inj.some(i => leftOn(G, i, week) > EARLY) ? "아직" : "";
 /* 남은 주가 많을수록, 다시 다치기 쉬운 부상일수록 경기에서 같은 곳을 또 다친다 % */
 const againP = (i, left) => left < 1 ? 0 : clamp(Math.round(15 + i.re * .6 + left * 10), 10, 90);
 /* 선수가 받아들일 확률 %. 신뢰가 낮으면 거절한다 */
@@ -296,12 +299,14 @@ function heal(G, f) {
     if (--i.weeks > 0) return true;
     if (f.gr === "전화위복" && INJURY[i.part].g[i.g][1] >= 12) { ["침착함", "투지", "집중력"].forEach(k => f.at[k] = Math.min(20, f.at[k] + 2)); if (f.mine) news(G, `${f.name}, 긴 재활이 마음을 단단하게 만들었습니다. 침착함, 투지, 집중력 +2`, "성장", f.id); }
     f.weak[i.part] = i.re; f.old.push({ n: i.name, side: i.side, w: i.w, end: G.week, part: i.part, g: i.g, ...(i.by ? { by: i.by } : {}), ...(i.eye ? { eye: i.eye } : {}) }); if (f.old.length > 24) f.old.shift();
-    if (rnd(G) * 100 < i.af && Object.keys(i.afx).length) { for (const k in i.afx) f.at[k] = Math.max(1, f.at[k] + i.afx[k]); f.old[f.old.length - 1].left = i.afx; if (f.mine) news(G, `${f.name}의 ${j(i.name, "은/는")} 나았지만 후유증이 남았습니다. ${fxStr(i.afx)}`, "부상", f.id); }
+    if (rnd(G) * 100 < (lostOf(i) ? 100 : i.af) && (lostOf(i) || Object.keys(i.afx).length)) { for (const k in i.afx) f.at[k] = Math.max(1, f.at[k] + i.afx[k]); f.old[f.old.length - 1].left = i.afx; if (f.mine) news(G, `${f.name}의 ${j(i.name, "은/는")} 나았지만 ${lostOf(i) ? `되돌릴 수 없습니다. ${lostOf(i)}` : "후유증이 남았습니다"}${Object.keys(i.afx).length ? `. ${fxStr(i.afx)}` : ""}`, "부상", f.id); }
     else if (f.mine) news(G, `${j(f.name, "이/가")} ${i.name}에서 돌아왔습니다. 다시 다칠 확률 ${i.re}%`, "부상", f.id);
     return false;
   });
   for (const k in f.weak) { f.weak[k] -= .6; if (f.weak[k] <= 0) delete f.weak[k]; }
 }
+/* 평생 남는 것 한 줄: 돌아오지 않는 것 + 깎인 능력치 */
+const leftStr = (i, fx = i.left || i.afx) => [lostOf(i), Object.keys(fx || {}).length ? fxStr(fx) : ""].filter(Boolean).join(". ") || "없음";
 const fxStr = o => Object.entries(o).map(([k, v]) => `${k} ${v > 0 ? "+" : ""}${v}`).join(", ") || "없음";
 
 /* 대전료: 출전료와 승리 수당 */
@@ -476,10 +481,10 @@ function settle(G, b, R) {
   gradeNotes(G, R); kbAfter(f, R, b.org); bossFight(G, b, R, odds); if (f.drill) f.drill.guard = [];
   /* 낫기 전에 나간 경기: 같은 곳을 또 다치면 처음부터 다시 쉰다 */
   const again = []; f.inj.forEach((i, n) => { if (i.weeks < 1 || rnd(G) * 100 >= againP(i, i.weeks)) return; const x = makeInjury(G, f, i.part, i.g, "다 낫기 전에 경기에 나가 또 다침", i.side); x.re = Math.min(90, x.re + 15); x.af = Math.min(90, x.af + 15); x.by = o.name; if (i.eye) x.eye = i.eye; f.inj[n] = x; again.push(x); f.trust = clamp(f.trust - 5, 0, 100); G.ask.push({ k: "care", f: f.id, i: n }); });
-  const s = R.S[0], hit = (part, p, sev, why, side, g) => { p += (f.weak[part] || 0) / 100; if (again.some(i => i.part === part)) return; if (inj.length < 2 && !inj.some(i => i.part === part) && rnd(G) < p) { const r = rnd(G) + sev, x = makeInjury(G, f, part, g ?? (r < .8 ? 0 : r < 1.35 ? 1 : 2), why, side); /* 덜 나은 바로 그곳은 위의 확률로만 또 다친다. 경기 중에 뼈가 나간 것만 예외 */ if (g == null && sameAt(f, x) >= 0) return; inj.push(x); } };
+  const s = R.S[0], hit = (part, p, sev, why, side, g) => { p += (f.weak[part] || 0) / 100; if (again.some(i => i.part === part)) return; if (inj.length < 3 && !inj.some(i => i.part === part) && rnd(G) < p) { const r = rnd(G) + sev, x = makeInjury(G, f, part, g ?? (r < .8 ? 0 : r < 1.35 ? 1 : 2), why, side); /* 덜 나은 바로 그곳은 위의 확률로만 또 다친다. 경기 중에 뼈가 나간 것만 예외 */ if (g == null && sameAt(f, x) >= 0) return; inj.push(x); } };
   const risk = (.6 + f.hid["부상 위험"] * .04) * hurtMul(f) * (1 - BX(R.S[0], "heal") / 100) * (b.tn && won_ ? TN_HURT : 1), koed = !won_ && (R.how === "KO" || R.how === "TKO");
-  s.bone.forEach(x => hit(x.part, 9, 0, BONE_WHY[x.part], x.side, x.g)); const foe = foeHurt(G, f, o, R);
-  if (s.head > 30 || koed) hit("머리", (koed ? .75 : (s.head - 30) / 160) * risk, koed ? .35 + refOf(R).hurt : 0); if (s.cut > 25) hit("눈가", s.cut / 90 * risk, s.cut / 160);
+  s.bone.forEach(x => hit(x.part, 9, 0, BONE_WHY[x.part], x.side, x.g)); const foe = foeHurt(G, f, o, R); moreHurt(G, f, s, R.S[1], R, koed, risk, (part, g, why, side) => hit(part, 9, 0, why, side, g));
+  if ((s.head > 30 || koed) && !inj.some(i => i.part === "두개골")) hit("머리", (koed ? .75 : (s.head - 30) / 160) * risk, koed ? .35 + refOf(R).hurt : 0); if (s.cut > 25) hit("눈가", s.cut / 90 * risk, s.cut / 160);
   if (s.leg > 30) hit("종아리", s.leg / 130 * risk, s.leg / 250, "", f.st === "사우스포" ? "오른" : "왼"); if (s.body > 30) hit("갈비", s.body / 170 * risk, s.body / 300);
   if (R.how === "서브미션" && !won_) hit(JOINT[R.by] || "어깨", JOINT[R.by] ? .4 : .1, 0);
   if (!s.brk && s.hands > 70) hit("손", .12 * risk, .1); if (s.checked > 2) hit("정강이", .06 * s.checked * risk, .1);
