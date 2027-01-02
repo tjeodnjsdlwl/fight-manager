@@ -2,7 +2,7 @@
 let repN = 0, wcv = null;
 const wcSeg = () => { const f = me(); wcv = wcv ?? (f ? wcOf(f) : 1); return `<div class="seg" role="group">${WCO.map(i => `<button data-act="wcv" data-v="${i}" aria-pressed="${i === wcv}">${WC[i].n.replace("라이트헤비급", "라헤비급")}</button>`).join("")}</div>`; };
 ACT.wcv = v => { wcv = +v; render(1); };
-const gymTag = f => { const g = gymOf(G, f); return g ? esc(g.n) : f.org === 2 && CITY.some(c => c[0] === f.town) ? f.town : "무소속"; };
+const gymTag = f => { const g = gymOf(G, f); return g ? esc(g.n) : f.org === 2 && !TOWN.includes(f.town) ? f.town : "무소속"; };
 
 /* 분석 보고서 */
 const resTag = r => `<span class="tag ${r === "승" ? "r" : ""}">${r}</span>`;

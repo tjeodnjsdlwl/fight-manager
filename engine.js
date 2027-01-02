@@ -19,13 +19,14 @@ const room = (f, k) => capOf(f)[ATTRS.indexOf(k)] - f.at[k];
 
 /* 다친 곳 때문에 줄어드는 능력치. "손" "발"은 다친 쪽으로 바꿈 */
 const sideFx = (fx, side) => Object.fromEntries(Object.entries(fx).map(([k, v]) => [k === "손" || k === "발" ? side + k : k, v]));
-function modsOf(f) {
-  const m = {}, add = o => { for (const k in o) m[k] = (m[k] || 0) + o[k]; };
-  f.tm.forEach(t => add((TRAITS[t] || {}).mod || {})); const has = t => f.tm.includes(t);
-  if (f.dream > 0) ATTRS.forEach(k => m[k] = (m[k] || 0) + 2); if (has("이심전심") && f.mine) add({ "작전 수행": Math.min(5, Math.floor((f.wks || 0) / 52)) }); if (has("동분서주") && f.idle > 10) add({ "집중력": -3 }); if (has("형설지공") && f.pop > 50) add({ "훈련 태도": -3 });
-  f.inj.forEach(i => add(i.fx)); if (f.press) add({ "침착함": -1 }); if (f.dope > 0) add(DOPE_FX); if (f.bow) ATTRS.forEach(k => m[k] = (m[k] || 0) - BOW_LOW); /* 관심이 쏠린 부담 */
-  return m;
+/* 모든 능력치에 같은 수를 더하는 것 */ const allAt = n => allAt[n] ||= Object.fromEntries(ATTRS.map(k => [k, n]));
+/* 능력치에 붙는 + 와 - 를 까닭마다 하나씩: fn(까닭, {능력치: 수}, 딸린 값). 더한 값(modsOf)과 누르면 나오는 설명(ui.js 의 modWhy)이 같은 곳에서 나온다 */
+function eachMod(f, fn) {
+  const at = t => f.tm.indexOf(t); f.tm.forEach((t, i) => { const m = (TRAITS[t] || {}).mod; if (m) fn("기질", m, i); });
+  if (f.dream > 0) fn("꿈", allAt(2)); if (at("이심전심") >= 0 && f.mine) fn("함께", { "작전 수행": Math.min(5, Math.floor((f.wks || 0) / 52)) }, at("이심전심")); if (at("동분서주") >= 0 && f.idle > 10) fn("쉼", { "집중력": -3 }, at("동분서주")); if (at("형설지공") >= 0 && f.pop > 50) fn("유명", { "훈련 태도": -3 }, at("형설지공"));
+  f.inj.forEach(i => fn("부상", i.fx, i)); if (f.press) fn("관심", { "침착함": -1 }); /* 관심이 쏠린 부담 */ if (f.dope > 0) fn("약", DOPE_FX); if (f.bow) fn("복귀", allAt(-BOW_LOW));
 }
+function modsOf(f) { const m = {}; eachMod(f, (w, o) => { for (const k in o) m[k] = (m[k] || 0) + o[k]; }); return m; }
 const attr = (f, k, m = modsOf(f)) => clamp(Math.floor(f.at[k]) + (m[k] || 0), 1, 20);
 
 /* 실력 한 숫자: 서서 싸우기와 누워 싸우기 중 센 쪽에 무게 */

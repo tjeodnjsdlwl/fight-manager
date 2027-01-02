@@ -71,8 +71,8 @@ function moveClass(G, f, w) {
 /* AI 끼리의 경기를 빠르게 정한다. 보고 있는 체급만 진짜로 계산한다 */
 function quickFight(G, a, b, o = {}) {
   const w = rnd(G) < 1 / (1 + Math.exp(-(power(a) - power(b) + (o.title ? .7 : 0)) * .62)) ? 0 : 1, W = w ? b : a, n = o.title ? 5 : 3, gr = W.style.includes("그래플러"), z = rnd(G), fin = z < .54, sub = fin && rnd(G) < (gr ? .6 : .12), rd = fin ? 1 + Math.floor(rnd(G) ** 1.2 * n) : n, t = fin ? ri(G, 20, 299) : 300;
-  const how = !fin ? "판정" : sub ? "서브미션" : rnd(G) < .6 ? "KO" : "TKO", sp = W.sp && W.sp[0], by = !fin ? (rnd(G) < .72 ? "만장일치" : "스플릿") : sub ? (sp && SPECIALTY[sp][0] === "그래플링" && sp !== "싱글렉" ? sp : pick(G, ["뒤에서 목조르기", "암바", "길로틴", "어깨 조르기"])) : how === "TKO" && gr ? "파운딩" : sp && SPECIALTY[sp][0] === "타격" ? sp : pick(G, ["왼손 훅", "스트레이트", "오버핸드", "하이킥", "파운딩"]);
-  const war = 70 + rnd(G) * 110, kd = how === "KO" ? 1 : 0; return { win: w, how, by, round: Math.min(rd, n), max: n, time: t, war, wow: fin ? (n - rd) * 300 + 300 - t + war + (["하이킥", "플라잉 니", "백스핀 엘보"].includes(by) ? 400 : 0) : 0, back: rnd(G) < .05, S: [{ kd: w ? kd : 0 }, { kd: w ? 0 : kd }] };
+  const how = !fin ? "판정" : sub ? "서브미션" : rnd(G) < .6 ? "KO" : "TKO", sp = W.sp && W.sp[0], by = !fin ? (rnd(G) < .72 ? "만장일치" : "스플릿") : sub ? (sp && SPECIALTY[sp][0] === "그래플링" && sp !== "싱글렉" ? sp : pick(G, ["뒤에서 목조르기", "암바", "길로틴", "어깨 조르기"])) : how === "TKO" && gr ? "파운딩" : sp && SPECIALTY[sp][0] === "타격" ? sp : pick(G, ["왼손 훅", "왼손 훅", "오른손 훅", "스트레이트", "스트레이트", "스트레이트", "오버핸드", "오버핸드", "오버핸드", "하이킥", "하이킥", "파운딩", "파운딩", "사커킥", "뛰어 밟기"]);
+  const war = 70 + rnd(G) * 110, kd = how === "KO" ? 1 : 0; return { win: w, how, by, round: Math.min(rd, n), max: n, time: t, war, wow: fin ? (n - rd) * 300 + 300 - t + war + (["하이킥", "플라잉 니", "백스핀 엘보", ...DOWN_T].includes(by) ? 400 : 0) : 0, back: rnd(G) < .05, S: [{ kd: w ? kd : 0 }, { kd: w ? 0 : kd }] };
 }
 /* 경기마다 남기는 짧은 기록. 달과 해의 상을 여기서 뽑는다 */
 function logFight(G, a, b, R, o) {

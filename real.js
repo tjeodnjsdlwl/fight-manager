@@ -2,10 +2,10 @@
 
 /* ── 경기 중 부상 ── */
 /* 팔꿈치를 뺀 주먹. 딱딱한 머리를 때리면 부러질 수 있다 */
-const FISTS = ["잽", "스트레이트", "왼손 훅", "오버핸드", "어퍼컷", "보디 잽", "보디 훅", "짧은 어퍼컷"];
+const FISTS = ["잽", "스트레이트", "왼손 훅", "오른손 훅", "오버핸드", "어퍼컷", "보디 잽", "보디 훅", "짧은 어퍼컷"];
 /* 때리는 쪽: 왼 / 오른 */
-const armOf = (s, t) => { const lead = s.f.st === "사우스포" ? "오른" : "왼"; return t === "왼손 훅" ? "왼" : TECH[t].use[1] === "앞" ? lead : lead === "왼" ? "오른" : "왼"; };
-const brokeOn = (s, t) => !!s.brk && FISTS.includes(t) && armOf(s, t) === s.brk;
+const armOf = (s, t) => t === "박치기" ? s.land % 2 ? "왼" : "오른" : sideOf(s.f, t);
+const brokeOn = (s, t) => !!s.brk && FISTS.includes(baseT(t)) && armOf(s, t) === s.brk;
 const BRK_POW = .4, SW1 = 25, SW2 = 45, EYE = ["왼눈", "오른눈"];
 /* 다친 손은 절반만 쓴다. 다 빠지면 멀쩡한 쪽으로 */
 function spare(G, a, C) {
@@ -14,7 +14,7 @@ function spare(G, a, C) {
 }
 /* 머리에 주먹을 맞힌 뒤: 때린 손이 부러지는지 */
 function handRisk(G, F, i, t, q, s) {
-  const a = F.S[i]; if (a.brk || !FISTS.includes(t)) return; const arm = armOf(a, t);
+  const a = F.S[i]; if (a.brk || !FISTS.includes(baseT(t))) return; const arm = armOf(a, t);
   const p = .0016 * [0, .3, .5, 1, 1.8, 2.6][q] * (t === "잽" ? .35 : 1) * (.5 + a.f.hid["부상 위험"] * .05) * (.4 + a.s["펀치력"] * .055) * (1 + a.hands / 160) * (a.f.weak && a.f.weak["손"] ? 1.6 : 1);
   if (rnd(G) >= p) return; a.brk = arm; const A = nm(a);
   snapIt(F, i, "손", arm, rnd(G) < .7 ? 1 : 2, s, t, pick(G, [`${A}, ${arm}손을 털어 냅니다. 이마를 때린 손이 부러진 것 같습니다!`, `${A}의 ${arm}손이 이마에 걸렸습니다! 얼굴을 찡그립니다. 손이 부러졌습니다!`]), { brk: i });

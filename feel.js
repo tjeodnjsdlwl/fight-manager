@@ -10,7 +10,7 @@ const FEEL = { stop: 1.15, shake: 2, push: 1.35, slow: 1, snd: 1.15 };
   /* 닿았을 때 손발 끝마디와 맞은 곳 가운데 사이 거리 m */
   const touch = (k, part) => part === "head" ? k[1] === "h" ? .185 : k[1] === "f" ? .25 : .2 : k[1] === "f" ? .22 : .14;
   /* 치는 손발의 끝마디 이름 */
-  const limb = (c, n) => { const h = c.hk || HAND[n] || "rf"; return c.elb ? h[0] + "e" : c.knee ? h[0] + "k" : h; };
+  const limb = (c, n) => { const h = c.hk || HAND[n] || "rf"; return c.hdb ? "hed" : c.elb ? h[0] + "e" : c.knee ? h[0] + "k" : h; };
   const fresh = () => ({ fx: [0, 0], hx: 0, lead: 0, hold: 0, slow: 0, slowD: 1, slowK: 1, t: 9, A: 0, dir: [1, 0], p: null });
   const quake = (q, A, dir) => { if (A > q.A * Math.exp(-q.t / .11)) { q.A = A; q.t = 0; if (dir) q.dir = dir; } };
   Object.assign(S, {
@@ -64,7 +64,7 @@ const FEEL = { stop: 1.15, shake: 2, push: 1.35, slow: 1, snd: 1.15 };
     draw(dt = 0) { const c = this.c, d = Math.min(devicePixelRatio || 1, 2), m = c.getContext && this.feelCam(dt, c.clientWidth * d, c.clientHeight * d); if (!m) return draw0.call(this, dt); const x = c.getContext("2d"); x.save(); x.setTransform(m[0], 0, 0, m[0], m[1], m[2]); draw0.call(this, dt); x.restore(); }
   });
   /* 밀림: 센 한 방을 맞으면 그 자리에서 뒤로 물러난다. 이어서 치면 때린 쪽이 따라 들어가고, 아니면 맞은 쪽이 제 자리로 돌아온다 */
-  const PUSH = { teep: .5, bodyk: .3, high: .2, spin: .3, fknee: .28, knee: .2, obl: .12, calf: .07, low: .08, over: .22, cross: .3, hook: .24, upper: .2, jab: .22, bjab: .12, bhook: .2 };
+  const PUSH = { butt: .2, teep: .5, bodyk: .3, high: .2, spin: .3, fknee: .28, knee: .2, obl: .12, calf: .07, low: .08, over: .22, cross: .3, hook: .24, upper: .2, jab: .22, bjab: .12, bhook: .2 };
   const room = (p, u) => { let m = 9; for (let k = 0; k < 8; k++) { const n = [Math.cos(k * Math.PI / 4), Math.sin(k * Math.PI / 4)], v = u[0] * n[0] + u[1] * n[1]; if (v > .05) m = Math.min(m, (CAGE_IN - .55 - p[0] * n[0] - p[1] * n[1]) / v); } return Math.max(0, m); };
   const plan = r => {
     const H = r.a.filter(x => CL[x.c] && CL[x.c].kind === "hit").map(x => ({ n: x.c.replace(/2$/, ""), t: x.s + CL[x.c].h - (x.t0 || 0), w: x.who, f: x.miss ? 0 : x.f || .6 })).sort((a, b) => a.t - b.t), G = r.a.filter(x => PR[x.c]).map(x => x.s), L = [];

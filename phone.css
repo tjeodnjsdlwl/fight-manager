@@ -40,6 +40,11 @@ section>h2,.hd{padding-bottom:6px;margin-bottom:10px}
 .attrs h3{padding-bottom:4px;margin-bottom:4px}
 .at{gap:4px;padding:2.5px 0;font-size:13px}
 .at em{font-size:11.5px}
+:is(#app,#layer,.fp) button.at{min-height:0;margin:0;padding:2.5px 0}
+.whl p{gap:12px;padding:8px 0}
+.whl small{margin-top:2px;font-size:12px}
+.whl p>b{font-size:15px}
+.whl .n{font-size:14px}
 .n{padding:1px 4px}
 .trait{padding:6px 0}
 .trait b{margin-right:6px}
@@ -209,6 +214,7 @@ h2{font-size:15px}
 .tb{gap:9px}
 .tl{gap:4px;margin-bottom:4px}
 .tl .fl{margin:0;font-size:12px}
+.tl>.sub{margin:0}
 .tl .seg{gap:3px}
 .tl .seg button{padding:3px 2px;font-size:12px;min-height:39px}
 .out{padding:7px 9px}
@@ -276,6 +282,11 @@ h2{font-size:15px}
 .ul b{font-size:13px}
 .ul i{font-size:12px}
 .ul small{font-size:12px}
+.k2{gap:4px;margin-top:12px}
+.k2 p{font-size:13px;padding:0 0 1px 2px}
+.k2 button{gap:4px;min-height:40px;padding:5px 8px}
+.k2 b{font-size:13px}
+.k2 small{font-size:12px}
 .us{margin-top:9px;font-size:13px}
 @media(max-width:760px){.step button{min-height:37px}
 .ul button{padding:5px 6px}

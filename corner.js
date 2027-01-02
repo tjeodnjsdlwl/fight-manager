@@ -36,29 +36,33 @@ const cbPress = (q, v) => { const e = document.querySelector(q); if (e) ACT[e.da
 /* 작전 한 줄을 바꿨을 때 달라지는 숫자. 작전판 오른쪽 숫자와 같은 셈 */
 function cbDiff(g, v, L) { const a = R.S[0], b = R.S[1], t = [...a.tac], q = a.s["작전 수행"], x = tacticFx(t, q, a, b); t[g] = v; const y = tacticFx(t, q, a, b); return L.map(([k, n]) => [n, Math.round(y[k]) - Math.round(x[k])]).filter(r => r[1]).map(r => `${r[0]} ${cbPct(r[1])}`).join(", "); }
 const cbLegs = () => ["카프킥", "로킥", "오블리크 킥"].some(t => R.S[0].use[t] !== 0);
-const cbAim = i => i === 2 && !cbLegs() ? null : cbTac(2, i, `${CB_AIM[i]} 노리기`, i === 2 && legBad(R.S[0]) >= .25 ? "우리 다리도 다쳐서 킥이 흔들려요" : `${CB_AIM[i]} 공격을 더 자주 골라요`);
+/* 노림수는 부위와, 「상처만」 일 때 어느 상처인지(wnd)를 함께 넣고 되돌린다 */
+const cbAimGet = () => [R.S[0].tac[2], R.S[0].wnd || ""], cbAimSet = x => { const [t, w] = Array.isArray(x) ? x : [x, ""]; cbPress(`[data-act=tac][data-g="2"][data-v="${t}"]`, t); R.S[0].wnd = w; $("#tacout").innerHTML = tacOut(); };
+const cbAim = i => i === 2 && !cbLegs() ? null : { ...cbTac(2, i, `${CB_AIM[i]} 노리기`, i === 2 && legBad(R.S[0]) >= .25 ? "우리 다리도 다쳐서 킥이 흔들려요" : `${CB_AIM[i]} 공격을 더 자주 골라요`), get: cbAimGet, set: cbAimSet };
+/* 다친 그곳만 치기. k 상처 종류(cut eye leg body), s 쉬고 난 뒤의 상대 */
+const cbOnly = (k, s) => { const w = k === "leg" && !cbLegs() ? null : woundOf(s, k); return w && { key: "w" + k, n: `${w.n}만 노리기`, d: `다른 곳은 거의 안 쳐요. 눈치채여 적중 ${cbPct(-WND.seen)}`, v: [3, k], on: () => R.S[0].tac[2] === 3 && R.S[0].wnd === k, get: cbAimGet, set: cbAimSet }; };
 const cbShoot = v => { const a = R.S[0]; return a.use["태클"] === 0 || v < 1 || Math.max(a.s["테이크다운"], a.sp && a.sp[0] === "싱글렉" ? a.sp[1] : 0) < R.S[1].s["테이크다운 방어"] - 3 ? null : cbUse(["태클"], 2, "태클 자주", `넘어뜨릴 확률 ${cbPct(v)}`); };
 const cbFar = () => { const d = cbDiff(1, 2, [["risk", "맞을 위험"], ["vol", "공격 횟수"]]); return cbTac(1, 2, "멀리서 싸우기", d || "맞을 위험이 줄어요"); };
 /* 한 곳의 뜻: [문장, 고를 것들]. 문장의 숫자는 경기 계산에 쓰는 값 */
 function cbMean(who, key) {
   const S = R.S, me = !who, s = cbAfter(S[who]), now = S[who], o = S[1 - who], T = [], O = [], leg = legBad(s), body = bodyBad(s), gas = gasOf(s), n = rd, bone = (s.bone || []).find(x => key === "leg" ? CB_LEG.includes(x.part) : key === "body" && x.part === "갈비");
-  if (key === "face") { /* 묶인 것마다 한 줄, 고를 것은 심한 것부터 */ const F = (cbSpots(S[who]).find(p => p[0] === "face") || [])[7] || [], M = F.map(p => [p, ...cbMean(who, p[0])]), L = []; M.forEach(m => m[2].forEach(o => L.some(x => x.key === o.key) || L.push(o))); return [M.map(m => `<span><b>${m[0][1]}</b>${m[1].slice(0, F.length > 2 ? 1 : 2).join(" ")}</span>`), L.slice(0, 2)]; }
+  if (key === "face") { /* 묶인 것마다 한 줄, 고를 것은 심한 것부터 */ const F = (cbSpots(S[who]).find(p => p[0] === "face") || [])[7] || [], M = F.map(p => [p, ...cbMean(who, p[0])]), L = []; M.forEach(m => m[2].forEach(o => L.some(x => x.key === o.key) || L.push(o))); const W = L.filter(o => o.key[0] === "w").slice(0, 2); return [M.map(m => `<span><b>${m[0][1]}</b>${m[1].slice(0, F.length > 2 ? 1 : 2).join(" ")}</span>`), [...L.filter(o => o.key[0] !== "w").slice(0, W.length ? 3 - W.length : 2), ...W]]; }
   if (bone) T.push(`${boneName(bone)}이에요.`);
   if (key === "leg") {
     const td = n(leg * HB.tdD), slow = s.leg >= 24;
     if (me) { const k = n(leg * HB.kick), w = n(leg * HB.tdA); T.push(w < 1 ? "쉬고 나면 거의 풀려요." : `우리 태클 ${cbPct(-w)}${k ? `, 킥 적중 ${cbPct(-k)}` : ""}. 상대 태클에 넘어갈 확률 ${cbPct(td)}.`); if (slow) T.push("발이 느려져 피하기도 어려워요."); O.push(cbCare(3, "다리 주무르기", CORNER[3].d(now)), cbTac(3, 1, "킥 막기", `상대 킥 적중 ${cbPct(-9 * tacticFx(S[0].tac, S[0].s["작전 수행"]).q)}`)); }
-    else { T.push(td < 1 ? "쉬고 나면 거의 풀려요. 더 차야 효과가 나요." : `버티는 힘이 떨어졌어요. 우리 태클 성공 ${cbPct(td)}.`); if (slow) T.push("발이 느려져 킥도 잘 못 막아요."); if (s.leg > 70) T.push("더 차면 못 딛고 끝날 수 있어요."); O.push(cbAim(2), cbShoot(td)); }
+    else { T.push(td < 1 ? "쉬고 나면 거의 풀려요. 더 차야 효과가 나요." : `버티는 힘이 떨어졌어요. 우리 태클 성공 ${cbPct(td)}.`); if (slow) T.push("발이 느려져 킥도 잘 못 막아요."); if (s.leg > 70) T.push("더 차면 못 딛고 끝날 수 있어요."); O.push(cbAim(2), cbOnly("leg", s), cbShoot(td)); }
   } else if (key === "body") {
     const b = n(body * HB.burn * 100), r = n(body * HB.rest * 100), h = n(body * HB.open); T.push(`${me ? "우리" : "상대"} 체력이 ${b}% 빨리 빠지고, 쉬어도 ${r}% 덜 돌아와요.`); if (h) T.push(me ? `배를 감싸느라 머리를 맞을 확률도 ${cbPct(h)}예요.` : `배를 감싸느라 머리 적중도 ${cbPct(h)}예요.`);
-    if (me) O.push(cbFar()); else O.push(cbAim(1), h >= 2 ? cbAim(0) : null);
+    if (me) O.push(cbFar()); else O.push(cbAim(1), cbOnly("body", s), h >= 2 ? cbAim(0) : null);
   } else if (key === "head") {
     const m = (1 + s.head / 60).toFixed(1), a = n(headBad(s) * HB.aim); T.push(`센 공격에 쓰러질 확률이 처음의 ${m}배예요.`); if (a) T.push(`멍해서 ${me ? "우리" : "상대"} 공격 적중도 ${cbPct(-a)}예요.`); O.push(me ? cbFar() : cbAim(0));
   } else if (key === "cut") {
     const b = n((cutBurn(s) - 1) * 100); T.push(b ? `피가 나서 체력이 ${b}% 빨리 빠져요.` : "다음 라운드에는 거의 멎어요."); if (s.cut > 34) T.push(`눈에 피가 들어가 ${me ? "우리" : "상대"} 적중 ${cbPct(-Math.min(6, n((s.cut - 24) / 10)))}.`); if (s.cut > 25) T.push("상처가 더 벌어지면 링 닥터가 멈출 수 있어요."); else if (!me) T.push("머리를 더 맞으면 상처가 벌어져요.");
-    if (me) O.push(cbCare(1, "상처 누르기", CORNER[1].d(now)), cbFar()); else O.push(cbAim(0));
+    if (me) O.push(cbCare(1, "상처 누르기", CORNER[1].d(now)), cbFar()); else O.push(cbAim(0), cbOnly("cut", s));
   } else if (key === "eye") {
     const k = topEye(now), arm = k ? "왼" : "오른", v = n(blind(s, arm)); if (me) { T.push(v < 1 ? "이대로면 다음 라운드에는 다시 잘 보여요." : `상대 ${arm}손이 잘 안 보여요. 그쪽 머리 공격에 맞을 확률 ${cbPct(v)}.`); O.push(cbCare(2, "눈에 얼음 대기", CORNER[2].d(now)), cbFar()); }
-    else { T.push(v < 1 ? "쉬고 나면 거의 가라앉아요." : `우리 ${arm}손이 잘 안 보여요. 그쪽 머리 공격 적중 ${cbPct(v)}.`); const a = S[0], t = arm === a.brk ? null : ["스트레이트", "왼손 훅", "잽", "오버핸드", "어퍼컷"].filter(t => armOf(a, t) === arm && a.use[t] !== 0).sort((x, y) => famOf(me0(), y) - famOf(me0(), x))[0]; if (v >= 1 && t) O.push(cbUse([t], 2, `${t} 자주`, `${arm}손으로 머리를 쳐요`)); O.push(cbAim(0)); }
+    else { T.push(v < 1 ? "쉬고 나면 거의 가라앉아요." : `우리 ${arm}손이 잘 안 보여요. 그쪽 머리 공격 적중 ${cbPct(v)}.`); const a = S[0], t = arm === a.brk ? null : ["스트레이트", "왼손 훅", "오른손 훅", "잽", "오버핸드", "어퍼컷"].filter(t => armOf(a, t) === arm && a.use[t] !== 0).sort((x, y) => famOf(me0(), y) - famOf(me0(), x))[0]; if (v >= 1 && t) O.push(cbUse([t], 2, `${t} 자주`, `${arm}손으로 머리를 쳐요`)); O.push(cbAim(0), cbOnly("eye", s)); }
   } else if (key === "hand") {
     T.push(`${s.brk}손 주먹은 힘이 ${n(BRK_POW * 100)}%뿐이에요. ${me ? "잡는 힘도 떨어져 우리 태클" : "잡는 힘도 떨어져 상대 태클"} ${cbPct(-gripBad(s) * HB.grip)}.`);
     if (me) O.push(cbUse(FISTS.filter(t => armOf(S[0], t) === s.brk), 0, `${s.brk}손 쓰지 않기`, "다른 손과 발로 싸워요")); else if (S[0].use["클린치"] !== 0) O.push(cbUse(["클린치"], 2, "붙잡기 자주", "붙으면 우리가 먼저 움직일 때가 늘어요"));
@@ -69,7 +73,7 @@ function cbMean(who, key) {
     if (me) { O.push(cbCare(0, "숨 고르기", CORNER[0].d(now))); const v = CB && CB.v0 !== undefined ? CB.v0 : c; if (v > 0) O.push(cbTac(0, v - 1, `${TACTIC["성향"][v - 1]}으로`, cbDiff(0, v - 1, [["sta", "체력 소모"], ["risk", "맞을 위험"], ["vol", "공격 횟수"]]) || "체력을 아껴요")); }
     else { const v = CB && CB.v0 !== undefined ? CB.v0 : c; if (v < 4) O.push(cbTac(0, v + 1, `${TACTIC["성향"][v + 1]}으로`, cbDiff(0, v + 1, [["hit", "맞힐 확률"], ["vol", "공격 횟수"], ["sta", "체력 소모"]]) || "더 몰아쳐요")); O.push(cbShoot(w)); }
   }
-  return [T, O.filter(Boolean).slice(0, 2)];
+  return [T, O.filter(Boolean).slice(0, 3)];
 }
 /* 화면 */
 const cbChip = who => { const L = cbSpots(R.S[who]); return `<div class="cbc" role="group" aria-label="${who ? "상대" : "우리"}">${L.length ? L.map(p => `<button data-act="cbpick" data-v="${who},${p[0]}" data-t="${p[6] ? 1 : 0}" aria-pressed="${CB.who === who && CB.on === p[0]}" aria-label="${who ? "상대" : "우리"} ${p[1]}, ${p[2]}"><b>${p[1]}</b><small>${p[2]}</small></button>`).join("") : `<p>크게 다친 곳이 없어요</p>`}</div>`; };

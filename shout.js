@@ -116,14 +116,14 @@ function lineTick(G, F) {
 /* 한 기술만 쓰기로 한 줄이 지금 얼마나 맞는가 */
 function fitTech(F, i, o) {
   const a = F.S[i], b = F.S[1 - i], L = [], add = (n, v) => { if (v) L.push([n, v]); }, cb = o.c !== undefined ? a.f.sets[o.c] : null, C = cb ? cb.C.filter(t => TECH[t]) : [o.t], t = cb ? C[C.length - 1] : o.t, T = TECH[t];
-  if (F.s < a.rock) add("아직 다리가 풀려 있음", -4); if (F.g || F.cl && t !== "클린치") add(F.g && F.g.top !== i ? "아래에 깔려 있음" : "붙어 있음", -2);
+  if (F.s < a.rock) add("아직 다리가 풀려 있음", -4); if (F.g || F.cl && t !== "클린치" && t !== "박치기") add(F.g && F.g.top !== i ? "아래에 깔려 있음" : "붙어 있음", -2);
   if (T) {
     const n = { "머리": "머리", "몸통": "몸통", "다리": "다리" }[T.a], d = Math.round({ "머리": b.head, "몸통": b.body, "다리": b.leg }[T.a]); if (d >= 25) add(`상대 ${n} 충격 ${d}`, d >= 55 ? 3 : d >= 40 ? 2 : 1);
     if (T.use[0] === "발" && legBad(a) > .3) add("우리 다리를 다침", -3); if (T.use[0] === "손" && a.brk) add("손을 다침", -2);
     const p = Math.round(C.reduce((s, t) => s + skillOf(a, t), 0) / C.length), df = Math.round(T.a === "다리" ? b.s["킥 체크"] : T.a === "몸통" ? (b.s["가드"] + b.s["발놀림"]) / 2 : b.s["머리 움직임"] * .6 + b.s["발놀림"] * .4), g = p - df; if (g >= 3 || g <= -3) add(`솜씨 ${p} 대 상대 방어 ${df}`, g >= 6 ? 2 : g >= 3 ? 1 : g <= -6 ? -3 : -2);
   } else return { ...fitOf(F, i, 2) };
   const fm = Math.round(cb ? cb.fam : a.fam ? a.fam(t) : 60); if (fm >= 60 || fm < 40) add(`익힘 ${fm}%`, fm >= 85 ? 2 : fm >= 60 ? 1 : fm < 30 ? -2 : -1);
-  const sn = b.seen[t] || 0; if (!cb && sn >= 14) add(`상대가 ${sn}번이나 봄`, sn >= 22 ? -2 : -1); if (F.s < b.rock) add("상대가 휘청임", 2); if (a.sta < 32 && T.d > 4) add(`우리 체력 ${Math.round(a.sta)}`, -2); if (C.some(t => a.use[t] === 0)) add("안 쓰기로 한 기술", -4);
+  const sn = b.seen[baseT(t)] || 0; if (!cb && sn >= 14) add(`상대가 ${sn}번이나 봄`, sn >= 22 ? -2 : -1); if (F.s < b.rock) add("상대가 휘청임", 2); if (a.sta < 32 && T.d > 4) add(`우리 체력 ${Math.round(a.sta)}`, -2); if (C.some(t => a.use[baseT(t)] === 0)) add("안 쓰기로 한 기술", -4);
   const v = L.reduce((s, l) => s + l[1], 0); return { v, L, ...REACT.find(r => v >= r.at) };
 }
 /* 한 기술이나 한 콤비네이션에 집중한다. p = 공격 가운데 그 기술의 몫, hit = 적중률 % */

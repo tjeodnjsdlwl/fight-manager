@@ -30,7 +30,9 @@ const coachSay = () => {
 const guardName = () => ["없음", (op0().know >= 40 ? foot(op0()) + "발" : "킥") + " 막기", "태클 경계"];
 /* 궁합이 + 면 공격적으로, - 면 수비적으로 갈 때 이득 */
 const fitName = u => u >= 25 ? "공격적으로" : u <= -25 ? "수비적으로" : "반반";
-const tacOut = () => { const a = R.S[0], b = R.S[1], kn = b.f.know >= 40 || R.round, x = tacticFx(a.tac, a.s["작전 수행"], kn && a, kn && b), u = Math.round(x.u * 100), L = [["태클 시도", (x.wr - 1) * 100, 0], ["공격 횟수", x.vol, 1], ["맞힐 확률", x.hit, 1], ["맞을 위험", x.risk, -1], ["체력 소모", x.sta, -1], ["KO 확률", x.ko, 1], ["테이크다운 허용", x.tda, -1]]; return kv("밀어붙이기 궁합", !kn ? "아직 몰라요" : `${u > 0 ? "+" : ""}${u}, ${fitName(u)}`, !kn ? "" : u >= 25 ? "up" : u <= -25 ? "dn" : "") + L.map(([n, v, g]) => kv(n, `${v > 0 ? "+" : ""}${Math.round(v)}%`, !g || Math.round(v) === 0 ? "" : v * g > 0 ? "up" : "dn")).join("") + (R.round ? "" : kv("선수 마음", ["침착함 +2", "체력 +3", "투지 +3, 침착함 -1"][a.tac[4]])) + `<p class="sub" style="padding-top:8px">작전 수행 ${a.s["작전 수행"]}: 효과가 ${Math.round(x.q * 100)}%로 들어가요.</p>`; };
+const tacOut = () => { const a = R.S[0], b = R.S[1], kn = b.f.know >= 40 || R.round, x = tacticFx(a.tac, a.s["작전 수행"], kn && a, kn && b), u = Math.round(x.u * 100), L = [["태클 시도", (x.wr - 1) * 100, 0], ["공격 횟수", x.vol, 1], ["맞힐 확률", x.hit - (kn && woundAim(a, b) ? WND.seen : 0), 1], ["맞을 위험", x.risk, -1], ["체력 소모", x.sta, -1], ["KO 확률", x.ko, 1], ["테이크다운 허용", x.tda, -1]]; return kv("밀어붙이기 궁합", !kn ? "아직 몰라요" : `${u > 0 ? "+" : ""}${u}, ${fitName(u)}`, !kn ? "" : u >= 25 ? "up" : u <= -25 ? "dn" : "") + L.map(([n, v, g]) => kv(n, `${v > 0 ? "+" : ""}${Math.round(v)}%`, !g || Math.round(v) === 0 ? "" : v * g > 0 ? "up" : "dn")).join("") + (R.round ? "" : kv("선수 마음", ["침착함 +2", "체력 +3", "투지 +3, 침착함 -1"][a.tac[4]])) + `<p class="sub" style="padding-top:8px">작전 수행 ${a.s["작전 수행"]}: 효과가 ${Math.round(x.q * 100)}%로 들어가요.</p>${a.tac[2] === 3 ? `<p class="sub">${woundHint(a, b)}</p>` : ""}`; };
+/* 「상처만」을 골랐을 때 지금 어디를 치는지 */
+const woundHint = (a, b) => { const w = woundOf(b, a.wnd); return w ? `상처만: 지금은 상대의 ${j(w.n, "을/를")} 집중해서 쳐요.` : "상처만: 상대가 다치면 그곳만 쳐요. 그전에는 평소처럼 싸워요."; };
 const doc = () => { const c = R.S[0].cut * cutKeep(R.S[0], (R.S[0].corner || []).includes(1)); return c > 46 ? Math.round(docP({ ...R.S[0], cut: c }) * .6) : 0; };
 /* 레슬링 ↔ 타격 게이지 */
 const mixName = v => v === 0 ? "레슬링만" : v < 35 ? "레슬링 위주" : v < 65 ? "반반" : v < 100 ? "타격 위주" : "타격만";
@@ -45,8 +47,8 @@ const pickBtn = t => {
   return `<button data-act="use" data-v="${t}" data-l="${v}" aria-label="${t}, ${USE[v]}. 누르면 바뀜"><b>${t}</b><i>${USE[v]}</i><small>${c ? `${c[0]}번 중 ${c[1]}번` : `익힘 ${Math.round(famOf(me0(), t))}%`}</small></button>`;
 };
 const planSay = () => {
-  const a = R.S[0], L = shareOf(a.use, a.s["작전 수행"], a.fam).sort((x, y) => y[1] - x[1]), no = Object.keys(a.use).filter(t => a.use[t] === 0), nc = ["니킥", "팔꿈치", "짧은 어퍼컷"].filter(t => a.use[t] > 1);
-  return (L.length ? `공격 10번 중 ${L.map(([t, v]) => `${t} ${Math.max(1, Math.round(v * 10))}번`).join(", ")}쯤 노려요. 나머지는 선수가 골라요.` : "선수가 상황을 보고 골라요.") + (nc.length ? ` 붙으면 ${nc.join(", ")} 위주로 때려요.` : "") + (no.length ? ` ${no.join(", ")}: 안 써요.` : "") + (L.some(l => TECH[l[0]] && TECH[l[0]].d > 7) ? " 큰 기술은 많이 쓸수록 상대가 읽어요." : "");
+  const a = R.S[0], L = shareOf(a.use, a.s["작전 수행"], a.fam).sort((x, y) => y[1] - x[1]), no = Object.keys(a.use).filter(t => a.use[t] === 0), nc = ["니킥", "팔꿈치", "짧은 어퍼컷"].filter(t => a.use[t] > 1), dk = DOWN_T.filter(t => a.use[t] > 1);
+  return (L.length ? `공격 10번 중 ${L.map(([t, v]) => `${t} ${Math.max(1, Math.round(v * 10))}번`).join(", ")}쯤 노려요. 나머지는 선수가 골라요.` : "선수가 상황을 보고 골라요.") + (nc.length ? ` 붙으면 ${nc.join(", ")} 위주로 때려요.` : "") + (dk.length ? ` 상대가 쓰러지면 ${j(dk.join(", "), "을/를")} 노려요. 빗나가면 상대가 일어나요.` : "") + (no.length ? ` ${no.join(", ")}: 안 써요.` : "") + (L.some(l => TECH[l[0]] && TECH[l[0]].d > 7) ? " 큰 기술은 많이 쓸수록 상대가 읽어요." : "");
 };
 const picksView = () => `<div class="uses" id="uses"><div class="hd"><p class="fl">쓸 기술</p><button data-act="use0">모두 보통으로</button></div><p class="sub">누를 때마다 보통, 자주, 주력, 안 씀으로 바뀌어요.${Object.keys(R.S[0].stat).length ? " 작은 글씨는 이번 경기에서 쓴 횟수와 맞힌 횟수예요." : ""}</p>${PICKS.map(([g, l]) => `<p class="ug">${g}</p><div class="ul">${l.map(pickBtn).join("")}</div>`).join("")}<p class="us" id="usay" aria-live="polite">${planSay()}</p></div>`;
 /* keep = 이번 경기에만 바꾼 기술의 원래 값. 선수에게는 원래 값을 저장한다 */
@@ -61,7 +63,7 @@ function tacView(first) {
   ${first ? lineView(me0()) : ""}<div id="docsay">${docSay()}</div>
   <div class="act"><button class="go" data-act="round">${R.round + 1}라운드 시작</button>${first ? "" : `<button data-act="towel">수건을 던진다 (기권)</button>`}</div></div>`);
 }
-ACT.tac = (v, e) => { const g = +e.dataset.g; R.S[0].tac[g] = +v; e.parentNode.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", i === +v)); $("#tacout").innerHTML = tacOut(); cbSync(); };
+ACT.tac = (v, e) => { const g = +e.dataset.g; R.S[0].tac[g] = +v; if (g === 2) R.S[0].wnd = ""; e.parentNode.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", i === +v)); $("#tacout").innerHTML = tacOut(); cbSync(); };
 ACT.towel = () => { finish(R, 1, "TKO", "기권"); R.towel = true; finishInfo(R, 300); result(); };
 ACT.round = () => {
   const a = R.S[0], w = a.tac[4]; if (!R.round) { a.s["침착함"] = clamp(a.s["침착함"] + [2, 0, -1][w], 1, 22); if (w === 1) a.sta = clamp(a.sta + 3, 0, 100); if (w === 2) a.s["투지"] = clamp(a.s["투지"] + 3, 1, 22); }

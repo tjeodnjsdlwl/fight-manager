@@ -9,7 +9,7 @@ const scarView = (f, b) => {
 };
 ACT.scar = v => { const b = bookOf(me()); if (b.aim === v) delete b.aim; else b.aim = v; done(); };
 /* 결과 화면 한 줄 */
-const scarRes = () => R.S.map((s, i) => s.aimS ? kv(i ? `상대가 우리 ${j(scarName(s.aimS), "을/를")} 노림` : `상대 ${scarName(s.aimS)} 노리기`, `${SCAR_AT[s.aimS.part]} ${s.aimN || 0}번 맞힘`, i ? "dn" : "up") : "").join("");
+const scarRes = () => R.S.map((s, i) => s.aimS ? kv(i ? `상대가 우리 ${j(scarName(s.aimS), "을/를")} 노림` : `상대 ${scarName(s.aimS)} 노리기`, `${SCAR_AT[s.aimS.part]} ${s.aimN || 0}번 맞힘`, i ? "dn" : "up") : "").join("") + R.S.map((s, i) => s.wdN ? kv(i ? "상대가 우리 상처만 노림" : "상대 상처만 노리기", `그곳을 ${s.wdN}번 맞힘`, i ? "dn" : "up") : "").join("");
 
 /* ── 리매치 (경기) ── */
 const remView = f => remFoes(G, f).map(({ o, h, no }) => `<div class="offer rem">${face(o)}<div><strong>${nameB(o)}</strong> ${ovB(o)} <span class="tag r">리매치</span><p class="sub">${G.week - h.w}주 전 ${h.rd ? `${h.rd}라운드 ` : ""}${h.how === "판정" ? "판정으로" : `${h.how}${h.how === "서브미션" ? "으로" : "로"}`} 졌어요. 지금 ${rankStr(G, o)}</p>${no ? `<p class="sub">${no}</p>` : ""}</div><div class="row"><button data-act="cmp" data-v="${f.id},${o.id}">비교</button><button class="go" data-act="rem" data-v="${f.id},${o.id}" ${no ? "disabled" : ""}>리매치 신청</button></div></div>`).join("");

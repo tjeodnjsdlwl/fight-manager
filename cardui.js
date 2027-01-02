@@ -72,7 +72,7 @@ const fcFocus = k => { const L = k ? document.querySelectorAll(k.q) : [], e = k 
 const fcHead = f => { const e = G.eye.find(e => e.f === f.id), on = !f.retired && isChamp(G, f); return `<div class="row fph">${face(f, 1)}<div class="grow"><h2>${nickTag(f)}${esc(f.name)}</h2><p><span class="tag ${on ? "y" : f.retired ? "z" : "b"}">${f.retired ? "은퇴" : rankStr(G, f)}</span> <b>${rec(f)}</b></p><p>${f.age}세, ${typeS(f)}. ${wcName(f)}, ${gymTag(f)}${e ? `. <span class="dn">${G.gyms.find(g => g.id === e.g).n}도 노리고 있어요</span>` : ""}</p><p>${ovB(f)}${f.retired ? "" : ` <span class="nmw">잠재력 ${stars(potStar(f))}</span>`}${f.mine ? "" : ` <span class="sub nmw">알려진 정도 ${Math.round(f.know)}%</span>`}${f.mine || f.retired || f.know >= 90 ? "" : ` <button class="lk nmw" data-act="watch" data-v="${f.id}" data-back="1" ${G.money < 30 ? "disabled" : ""}>경기 보러 가기 (30만원)</button>`}</p></div></div>`; };
 const fcPart = [
   (f, c) => `<div class="fpr"><div><h3>전적</h3>${recSum(f)}</div><div><h3>경기 기록</h3>${recList(f, c.all)}</div><div><h3>지금</h3>${recNow(f)}${foeCard(f)}<h3>경기 숫자</h3>${recNums(f)}</div></div>`,
-  f => `${f.know >= 95 || f.mine ? "" : `<p class="sub" style="margin-bottom:12px">범위로 보이는 숫자는 아직 정확히 모르는 능력치예요.</p>`}${attrs(f)}`,
+  f => `${f.know >= 95 || f.mine ? "" : `<p class="sub" style="margin-bottom:12px">범위로 보이는 숫자는 아직 정확히 모르는 능력치예요.</p>`}${f.know >= 95 && Object.values(modsOf(f)).some(v => v) ? `<p class="sub" style="margin-bottom:12px">초록과 빨강 숫자를 누르면 이유가 나와요.</p>` : ""}${attrs(f)}`,
   f => `<div class="cols"><div><h3>몸과 자세</h3>${bodyInfo(f)}</div><div><h3>특성</h3>${traits(f)}</div></div>`
 ];
 /* 경기 결과나 물어보는 창 위에서는 그 창을 지우는 단추를 숨긴다 */
@@ -100,6 +100,6 @@ Object.assign(ACT, {
   recall(v, e) { if (e.closest(".fp")) { fcNow().all = !fcNow().all; return fcDraw(); } const k = fcKey(e); recOpen = recOpen === +v ? 0 : +v; render(1); fcFocus(k); }
 });
 document.addEventListener("keydown", e => {
-  if (!fcS || RV) return; if (e.key === "Escape") { e.preventDefault(); fcClose(); }
+  if (!fcS || RV || whyEl) return; if (e.key === "Escape") { e.preventDefault(); fcClose(); }
   if (e.key === "Tab") { const L = [...fcS.el.querySelectorAll("button:not(:disabled)")], i = L.indexOf(document.activeElement); e.preventDefault(); L[i < 0 ? e.shiftKey ? L.length - 1 : 0 : (i + (e.shiftKey ? L.length - 1 : 1)) % L.length].focus(); }
 }, true);

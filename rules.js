@@ -61,11 +61,11 @@ function shinRisk(G, F, i, t, hurt, s) {
 /* 다리와 몸통을 맞은 쪽. 끝나면 참 */
 function hitRisk(G, F, i, t, q, s) {
   const v = 1 - i, b = F.S[v], B = nm(b), side = leadOf(b), w = k => (.5 + b.f.hid["부상 위험"] * .05) * (b.f.weak && b.f.weak[k] ? 1.6 : 1); if (q < 4) return false;
-  if (t === "오블리크 킥" && !boneAt(b, "무릎") && rnd(G) < (q === 5 ? .075 : .03) * w("무릎")) {
+  const t0 = baseT(t); if (t0 === "오블리크 킥" && !boneAt(b, "무릎") && rnd(G) < (q === 5 ? .075 : .03) * w("무릎")) {
     const end = rnd(G) < .22; b.leg = Math.min(108, b.leg + 20); snapIt(F, v, "무릎", side, end ? 2 : 1, s, t, end ? `${B}의 ${side} 무릎이 뒤로 꺾였습니다! 일어서지 못합니다. 경기 끝!` : `${B}의 ${side} 무릎이 꺾입니다! 안쪽이 상한 것 같습니다.`, end ? { mv: "ko", stop: 1 } : {}); if (end) snapEnd(F, v, s, "무릎 부상"); return end;
   }
-  if (t === "카프킥" && b.leg > 28 && !boneAt(b, "종아리") && rnd(G) < .045 * w("종아리")) { b.leg = Math.min(108, b.leg + 12); snapIt(F, v, "종아리", side, 1, s, t, `${B}, ${side} 종아리를 붙잡습니다! 근육이 찢어진 것 같습니다!`); }
-  if (["보디킥", "니킥", "보디 훅"].includes(t) && q === 5 && b.body > 14 && !boneAt(b, "갈비") && rnd(G) < .05 * w("갈비")) { b.body += 6; b.sta = Math.max(0, b.sta - 8); snapIt(F, v, "갈비", t === "보디 훅" ? "오른" : "왼", 2, s, t, `${B}, 옆구리를 감쌉니다! 갈비뼈가 부러진 것 같습니다!`); }
+  if (t0 === "카프킥" && b.leg > 28 && !boneAt(b, "종아리") && rnd(G) < .045 * w("종아리")) { b.leg = Math.min(108, b.leg + 12); snapIt(F, v, "종아리", side, 1, s, t, `${B}, ${side} 종아리를 붙잡습니다! 근육이 찢어진 것 같습니다!`); }
+  if (["보디킥", "니킥", "보디 훅"].includes(t0) && q === 5 && b.body > 14 && !boneAt(b, "갈비") && rnd(G) < .05 * w("갈비")) { b.body += 6; b.sta = Math.max(0, b.sta - 8); snapIt(F, v, "갈비", /* 마주 서 있어서 왼손발은 상대 오른쪽에 닿는다 */ armOf(F.S[i], t) === "왼" ? "오른" : "왼", 2, s, t, `${B}, 옆구리를 감쌉니다! 갈비뼈가 부러진 것 같습니다!`); }
   return false;
 }
 

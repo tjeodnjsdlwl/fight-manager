@@ -31,10 +31,10 @@ const sureOf = eye => clamp(Math.round(48 + eye * 2.4), 50, 96); /* 한 줄이 �
 const HOLES = {
   "앞다리": { t: "앞다리를 잘 안 들어요", by: ["카프킥", "로킥", "오블리크 킥"], role: "타격 코치", at: "킥 체크" },
   "몸통": { t: "팔꿈치가 벌어져 몸통이 열려요", by: ["보디 잽", "보디 훅", "보디킥", "앞차기"], role: "타격 코치", at: "가드" },
-  "옆머리": { t: "옆에서 오는 공격에 손이 늦어요", by: ["왼손 훅", "오버핸드", "하이킥", "백스핀 엘보"], role: "타격 코치", at: "가드" },
+  "옆머리": { t: "옆에서 오는 공격에 손이 늦어요", by: ["왼손 훅", "오른손 훅", "오버핸드", "하이킥", "백스핀 엘보"], role: "타격 코치", at: "가드" },
   "정면": { t: "고개가 가운데에 멈춰 있어요", by: ["잽", "스트레이트", "어퍼컷", "플라잉 니"], role: "타격 코치", at: "머리 움직임" },
   "태클": { t: "몸이 떠 있어 태클을 늦게 봐요", by: ["태클"], role: "레슬링 코치", at: "테이크다운 방어" },
-  "붙잡힘": { t: "붙으면 머리를 내줘요", by: ["클린치", "니킥", "팔꿈치", "짧은 어퍼컷"], role: "레슬링 코치", at: "클린치 싸움" }
+  "붙잡힘": { t: "붙으면 머리를 내줘요", by: ["클린치", "니킥", "팔꿈치", "짧은 어퍼컷", "박치기"], role: "레슬링 코치", at: "클린치 싸움" }
 };
 const HOLE = 9;
 const holesOf = f => f.holes || (f.holes = Object.keys(HOLES).map(k => [k, hash(f.id + "hole" + k) * 9 + (f.at[HOLES[k].at] - 10) * .6]).sort((a, b) => a[1] - b[1]).slice(0, 2).map(x => x[0]));
@@ -42,7 +42,7 @@ const patchOf = (f, k) => (f.patch && f.patch[k]) || 0;
 /* 가장 자주 꺼내는 무기 하나 */
 function weaponOf(f) {
   if (f.sp) return f.sp[0] === "싱글렉" ? "태클" : TECH[f.sp[0]] ? f.sp[0] : "태클"; const s = { f, s: Object.fromEntries(ATTRS.map(k => [k, attr(f, k, {})])), sp: null }, fv = BASE[baseOf(f)].fav;
-  return ["스트레이트", "왼손 훅", "오버핸드", "카프킥", "로킥", "보디킥", "보디 훅", "하이킥", "태클"].map(t => [t, (t === "태클" ? s.s["테이크다운"] : skillOf(s, t)) + ((fv[t] || (t === "태클" ? 1 : fv[TECH[t].use[0]])) - 1) * 5 + hash(f.id + t) * 3]).sort((a, b) => b[1] - a[1])[0][0];
+  return ["스트레이트", hkT(f, "왼손 훅"), "오버핸드", "카프킥", "로킥", "보디킥", "보디 훅", "하이킥", "태클"].map(t => [t, (t === "태클" ? s.s["테이크다운"] : skillOf(s, t)) + ((fv[t] || (t === "태클" ? 1 : fv[TECH[t].use[0]])) - 1) * 5 + hash(f.id + t) * 3]).sort((a, b) => b[1] - a[1])[0][0];
 }
 
 /* 보고서: 쌓일수록 한 줄씩 늘어난다. 틀린 줄도 섞인다 */
@@ -64,7 +64,7 @@ const noteText = n => ({ "무기": () => `주 무기는 ${n.v}`, "구멍": () =>
 
 /* 작전 연습: 고른 기술, 상대 무기 막기, 우리 빈틈 메우기가 하루치 연습을 나눠 갖는다 */
 const DRILL = "작전 연습";
-const famOf = (f, t) => { if (f.sp && (f.sp[0] === t || f.sp[0] === "싱글렉" && t === "태클")) return 100; const v = BASE[baseOf(f)].fav, T = TECH[t], b = clamp(Math.round(25 + ((v[t] || (T ? v[T.use[0]] : 1)) - 1) * 40), 10, 50); return Math.max(b, (f.fam && f.fam[t]) || 0); };
+const famOf = (f, t) => { /* 원래 나가는 쪽이 아니면 덜 익숙하다 */ if (TECH[t] && TECH[t].base) return offT(f, t) ? Math.round(famOf(f, TECH[t].base) * .8) : famOf(f, TECH[t].base); if (f.sp && (f.sp[0] === t || f.sp[0] === "싱글렉" && t === "태클")) return 100; const v = BASE[baseOf(f)].fav, T = TECH[t], b = clamp(Math.round(25 + ((v[t] || (T && v[T.use[0]]) || 1) - 1) * 40), 10, 50); return Math.max(b, (f.fam && f.fam[t]) || 0); };
 const guardOfT = (f, t) => (f.def && f.def[t]) || 0;
 function drillList(f) {
   const u = Object.entries(f.use || {}).filter(([t, v]) => v > 1 && famOf(f, t) < 100).map(([t]) => ["기술", t]), d = f.drill || {};
@@ -90,7 +90,7 @@ function campAdvice(G, f, b) {
   const R = repOf(b), u = f.use = { ...(f.use || {}) }, s = { f, s: Object.fromEntries(ATTRS.map(k => [k, attr(f, k)])), sp: f.sp }, sk = t => t === "태클" ? s.s["테이크다운"] : t === "클린치" ? s.s["클린치 싸움"] : skillOf(s, t);
   for (const t in u) if (u[t] > 1 && famOf(f, t) < 100) u[t] = 1; let first = 3;
   R.n.filter(n => n.k === "구멍" && !n.bad).forEach(n => { const t = HOLES[n.v].by.filter(t => u[t] !== 0).sort((x, y) => sk(y) + famOf(f, y) * .06 - sk(x) - famOf(f, x) * .06)[0]; if (t) { u[t] = Math.max(u[t] || 1, first); first = 2; } });
-  if (first === 3 && !f.sp) { const t = ["잽", "스트레이트", "왼손 훅", "카프킥", "로킥", "보디킥", "태클"].sort((x, y) => sk(y) + famOf(f, y) * .08 - sk(x) - famOf(f, x) * .08)[0]; u[t] = 2; }
+  if (first === 3 && !f.sp) { const t = ["잽", "스트레이트", hkT(f, "왼손 훅"), "카프킥", "로킥", "보디킥", "태클"].sort((x, y) => sk(y) + famOf(f, y) * .08 - sk(x) - famOf(f, x) * .08)[0]; u[t] = 2; }
   const w = R.n.find(n => n.k === "무기"); f.drill = { guard: w ? [w.v] : [], patch: [holesOf(f).slice().sort((x, y) => patchOf(f, x) - patchOf(f, y))[0]] };
   if (!practiceDays(f)) setPractice(G, f, 2);
 }
