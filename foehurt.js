@@ -14,6 +14,7 @@ function foeDiag(G, o, R) {
   const s = R.S[1], a = R.S[0], out = [], lost = R.win === 0, koed = lost && headKO(R), sw = s.sw || [0, 0], k = sw[0] >= sw[1] ? 0 : 1, risk = .6 + o.hid["부상 위험"] * .04, lead = o.st === "사우스포" ? "오른" : "왼", r = Math.round;
   const put = (part, g, why, side, eye) => { if (out.some(i => i.part === part)) return; const was = (o.old || []).some(x => x.part === part && (x.g || 0) > 0), i = makeInjury(G, o, part, g, why, side); if (was) { i.re = Math.min(90, i.re + 10); i.af = Math.min(90, i.af + 10); i.twice = 1; } if (g) i.af = Math.min(90, Math.round(i.af * FOE_AF + 2)); if (eye) i.eye = eye; i.tot = i.weeks; out.push(i); };
   const sev = v => { const q = rnd(G) + v; return q < .8 ? 0 : q < 1.35 ? 1 : 2; }, by = (p, t) => [t, foeBy(a, p)].filter(Boolean).join(". ");
+  if (s.npG >= 0) { put("후두부", s.npG, NAPE_WHY, ""); out[0].af = foeNo(out[0])[4]; }
   (s.bone || []).slice().sort((x, y) => y.g - x.g).forEach(x => put(x.part, x.g, FOE_WHY[x.part] || by(x.part, BONE_WHY[x.part]), x.side));
   moreHurt(G, o, s, a, R, koed, risk, (part, g, why, side) => { put(part, g, why, side); const i = out[out.length - 1]; if (i && i.part === part && lostOf(i)) i.af = 100; });
   if (s.cut >= 25 || sw[k] >= SW1) { const g = sw[k] >= SW2 && rnd(G) < .12 + (sw[k] - SW2) / 150 ? 2 : s.cut >= 25 ? 1 : 0; put("눈가", g, by("눈가", [s.cut >= 1 ? `출혈 ${r(s.cut)}` : "", sw[k] >= SW1 ? `눈 부음 ${r(sw[k])}` : ""].filter(Boolean).join(", ")), "", sw[k] >= 5 ? ["왼", "오른"][k] : s.eye === "왼쪽" ? "왼" : "오른"); }
@@ -49,7 +50,7 @@ function foeHurt(G, f, o, R) {
   o.inj = []; foeLog(G); const L = R.yc ? ycDiag(G, o, R, 1) : foeDiag(G, o, R), koed = R.win === 0 && headKO(R), ban = koed ? KO_BAN : 0; if (!L.length && !ban) return null; o.inj = L;
   const W = Math.max(ban, ...L.map(i => i.weeks)), e = foePut(G, f, o, { how: R.how, tech: R.by, rd: R.yc ? 0 : R.round, ...(R.yc ? { yc: 1 } : {}), win: R.win, ...(ban ? { ban } : {}) }, L, G.week, foeQuit(G, o, W, koed));
   if (W > e.wk) { [G.hurtT, G.hurtT.by[f.id]].forEach(t => t.wk += W - e.wk); e.wk = W; }
-  if (L[0] && L[0].weeks >= 6) news(G, `${o.name}, ${f.name}전에서 ${L[0].name}. ${e.wk}주 진단입니다.`, "부상", o.id); return e;
+  if (L[0] && L[0].weeks >= 6 && !(s1npG(R) > 1)) news(G, `${o.name}, ${f.name}전에서 ${L[0].name}. ${e.wk}주 진단입니다.`, "부상", o.id); return e;
 }
 const foeAdd = (G, e, k) => { G.hurtT[k]++; const t = G.hurtT.by[e.by]; if (t) t[k]++; };
 /* 매주: 나았는지, 평생 남았는지, 그만두는지 */

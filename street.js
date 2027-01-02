@@ -82,7 +82,7 @@ function ycDiag(G, f, R, i) {
   if (s.cut > 8) p(clamp(s.cut / 60, .1, .8), u => put("눈가", s.cut > 30 ? 1 : 0, `맨주먹에 찢어짐, 출혈 ${Math.round(s.cut)}`)); if (s.head > 28) p((s.head - 15) / 120, u => put("코", u < .45 ? 1 : 0, "맨주먹에 코를 맞음")); if (y.low[i] > 8) p(clamp(y.low[i] / 70, 0, .7), u => put(u < .4 ? "내장" : "머리", u > .85 ? 1 : 0, `지친 채로 ${y.low[i] * CLK}초를 더 싸움`));
   if (!L.length && rnd(G) < .4) put(s.hands > 12 ? "손" : "눈가", 0, s.hands > 12 ? `글러브 없이 주먹을 ${s.hands}번 냄` : "맨주먹에 맞음");
   /* 말릴 사람도 지혈할 사람도 없어서 링보다 크게 다친다 */
-  L.forEach((x, n) => { if (x.g > 1 || rnd(G) >= YC.up * (x.part === "정강이" || x.part === "눈" ? .35 : 1)) return; const z = makeInjury(G, f, x.part, x.g + 1, x.why, x.side); z.af = lostOf(z) ? 100 : Math.min(90, Math.round(z.af * FOE_AF + 2)); z.tot = z.weeks; if (x.eye) z.eye = x.eye; L[n] = z; });
+  L.forEach((x, n) => { if (x.g > 1 || x.part === "후두부" || rnd(G) >= YC.up * (x.part === "정강이" || x.part === "눈" ? .35 : 1)) return; const z = makeInjury(G, f, x.part, x.g + 1, x.why, x.side); z.af = lostOf(z) ? 100 : Math.min(90, Math.round(z.af * FOE_AF + 2)); z.tot = z.weeks; if (x.eye) z.eye = x.eye; L[n] = z; });
   const fix = i ? [[/^$/, ""]] : [[/상대|우리/g, m => m === "상대" ? "우리" : "상대"], [/(\d+번) 맞힘/g, "$1 맞음"]]; L.forEach(x => { for (const [a, b] of fix) x.why = x.why.replace(a, b); x.why = x.why.replace(/경기 중에/g, "싸우다가"); }); return L.sort((a, b) => b.weeks - a.weeks);
 }
 
@@ -138,7 +138,7 @@ function streetEnd(G, a, R) {
   /* 협회 */ S.cam = at.cam; if (rnd(G) * 100 < at.cam) { S.hit = 1; f.ban = Math.max(f.ban || 0, G.week + YC.ban); rows.push(["협회 벌금", -YC.fine]); G.fame = clamp(G.fame - YC.fame, 0, 100); const D = dealsOf(f); if (D.length && rnd(G) * 100 < YC.spon) { const d = D.slice().sort((x, y) => y.pay - x.pay)[0]; f.deals = D.filter(x => x !== d); S.spon = d.b; } }
   rows.forEach(r => G.money += r[1]);
   S.foe = foeHurt(G, f, o, R); S.inj = ycDiag(G, f, R, 0); S.inj.forEach(i => { i.by = o.name; const n = sameAt(f, i); if (n >= 0) f.inj[n] = i; else f.inj.push(i); G.ask.push({ k: "care", f: f.id, i: n >= 0 ? n : f.inj.length - 1 }); });
-  news(G, `${f.name}, ${at.n}에서 ${o.name}과 맨손으로 붙어 ${w ? "이겼" : "졌"}다는 소문이 돕니다.`.replace(/^(.*?에서 )(.*?)과 /, (_, x, n) => x + j(n, "과/와") + " "), "경기", f.id); if (S.hit) news(G, `${f.name}의 길거리 싸움 영상이 협회에 들어갔습니다. 벌금 ${won(YC.fine)}, 출전 정지 ${YC.ban}주${S.spon ? ", 후원 한 곳이 계약을 끊었습니다" : ""}`, "경기", f.id);
+  news(G, `${f.name}, ${at.n}에서 ${o.name}과 맨손으로 붙어 ${w ? "이겼" : "졌"}다는 소문이 돕니다.`.replace(/^(.*?에서 )(.*?)과 /, (_, x, n) => x + j(n, "과/와") + " "), "경기", f.id); S.nape = napeAfter(G, f, o, R); if (S.hit) news(G, `${f.name}의 길거리 싸움 영상이 협회에 들어갔습니다. 벌금 ${won(YC.fine)}, 출전 정지 ${YC.ban}주${S.spon ? ", 후원 한 곳이 계약을 끊었습니다" : ""}`, "경기", f.id);
   { const v = voices(G, [f.id, o.id])[0]; if (v) post(G, { k: "글", au: authorOf(v), like: likesOf(G, v), t: w ? `어젯밤 ${at.n.replace("밤 ", "")} 영상 봤냐. ${f.name}, 맨손이 더 무섭다.` : `${f.name}, 어젯밤 ${at.n.replace("밤 ", "")}에서 맞고 들어갔다던데 진짜냐.` }); } return S;
 }
 /* 길거리에서 진 상대는 다음 링 경기에서 기가 죽어 있다 */

@@ -4,7 +4,7 @@ const CLIP_PRE = 10, CLIP_POST = 1.7;
 const r3 = v => Math.round(v * 1000) / 1000;
 /* 그림에 필요한 것만 남긴 선수. 상대가 게임에서 사라져도 장면은 남는다 */
 const clipMan = f => { baseOf(f); return { id: f.id, name: f.name, st: f.st, look: f.look, cm: f.cm, reach: f.reach, chest: f.chest, fist: f.fist, base: f.base, wc: f.wc, bf: fatOf(f), disc: baseOf(f), mvm: moveMix(f), mine: !!f.mine }; };
-const clipBig = e => !!(e.ko || e.tap || e.mv === "kd" || e.mv === "poundko" || e.mv === "ko" || e.bone);
+const clipBig = e => !!(e.ko || e.tap || e.mv === "kd" || e.mv === "poundko" || e.mv === "ko" || e.bone || e.nape && e.stop);
 /* 한 방이 왜 통했나: 그 순간의 셈에서 필요한 것만 추린다. 예전에 저장한 장면에는 없다 */
 function clipWhy(R, e, was) {
   const a = R.S[e.who], b = R.S[1 - e.who], n = e.snap, h = n[e.who], g = n[1 - e.who], T = TECH[e.tech] && tOf(a.f, e.tech), o = { L: (e.L || []).filter((l, i) => i && Math.abs(l[1]) >= 2).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).slice(0, 7).map(l => [l[0], Math.round(l[1])]), sta: [h.sta, g.sta], gd: g.gd, ch: b.s["맷집"], gu: b.s["가드"] };
@@ -23,13 +23,13 @@ function clipCut(R, e) {
   const hits = e.tap ? [] : [...R.acts].sort((a, b) => a.s - b.s).filter(x => x.at != null && x.part && x.who === e.who && x.at <= e.s + .05 && x.at > e.s - 1.6), tc = TECH[e.tech] && tOf(R.S[e.who].f, e.tech), same = clipBig(e) || !tc ? [] : hits.filter(x => x.c === tc.c), gap = x => Math.abs((x.f || 0) - clamp((e.dmg || 0) / 6, .25, 1.4)), blow = same.length ? same.reduce((x, y) => gap(y) <= gap(x) ? y : x) : hits.pop(), T = e.bone ? e.at : blow ? blow.at : e.s, s0 = Math.max(0, T - CLIP_PRE), s1 = T + CLIP_POST;
   const k = Math.max(0, R.track.findIndex(p => p[0] > s0) - 2), end = R.track.findIndex(p => p[0] > s1), tr = R.track.slice(k, end < 0 ? undefined : end + 2).map(p => p.map(r3)), past = R.E.filter(x => x.s <= s0).pop(), was = R.E.filter(x => x.s < T).pop() || e;
   const acts = R.acts.filter(x => x.s >= s0 && x.s <= s1).map(x => { const o = {}; for (const q in x) if (x[q] !== undefined) o[q] = typeof x[q] === "number" ? r3(x[q]) : x[q]; return o; });
-  return { f: R.S.map(s => clipMan(s.f)), T: r3(T), s0: r3(s0), acts, tr, g0: past && past.ground || heldAt(R, s0), snap: was.snap.map(h => ({ ...h })), rd: R.round, ...(R.yc ? { yc: R.yc.at } : {}), t: e.t, who: e.who, tech: e.tech || "", dmg: e.dmg || 0, area: e.area || "", ...(e.quit != null ? { quit: 1 } : {}), end: e.mv !== "kd" && !!(e.ko || e.tap || e.mv === "poundko" || e.mv === "ko"), tap: e.tap ? 1 : 0, ...(e.bone ? { bone: { ...e.bone } } : {}), eye: R.S.map(s => s.eye), ...(e.bone ? {} : { w: clipWhy(R, e, was) }) };
+  return { f: R.S.map(s => clipMan(s.f)), T: r3(T), s0: r3(s0), acts, tr, g0: past && past.ground || heldAt(R, s0), snap: was.snap.map(h => ({ ...h })), rd: R.round, ...(R.yc ? { yc: R.yc.at } : {}), t: e.t, who: e.who, tech: e.tech || "", dmg: e.dmg || 0, area: e.area || "", ...(e.quit != null ? { quit: 1 } : {}), end: e.mv !== "kd" && !!(e.ko || e.tap || e.mv === "poundko" || e.mv === "ko"), tap: e.tap ? 1 : 0, ...(e.nape ? { nape: 1 } : {}), ...(e.bone ? { bone: { ...e.bone } } : {}), eye: R.S.map(s => s.eye), ...(e.bone ? {} : { w: clipWhy(R, e, was) }) };
 }
-const clipName = c => `${c.yc != null ? "야차룰" : `${c.rd}라운드`} ${Math.floor(c.t / 60)}:${String(Math.floor(c.t) % 60).padStart(2, "0")}, ${c.tech}${c.bone ? `, ${boneName(c.bone)}` : c.tap ? " 탭" : c.quit ? "항복" : c.end ? " KO" : c.big ? " 다운" : ""}`;
+const clipName = c => `${c.yc != null ? "야차룰" : `${c.rd}라운드`} ${Math.floor(c.t / 60)}:${String(Math.floor(c.t) % 60).padStart(2, "0")}, ${c.tech}${c.bone ? `, ${boneName(c.bone)}` : c.tap ? " 탭" : c.quit ? "항복" : c.nape ? "" : c.end ? " KO" : c.big ? " 다운" : ""}`;
 /* 라운드가 끝날 때마다 큰 장면을 모은다. 큰 장면이 없는 경기는 가장 센 한 방 */
 function clipKeep(R) {
   if (!R.acts || !R.acts.length) return; R.clips = R.clips || []; const L = R.E.filter(e => clipBig(e) && !e.end).map(e => ({ ...clipCut(R, e), big: 1 }));
-  /* 다리나 몸통이 무너져 끝난 경기 */ if (R.over && R.win >= 0 && R.how !== "판정" && !["닥터 스톱", "기권", "반칙"].includes(R.by) && !L.some(c => c.end)) { const e = R.E.filter(e => e.big && e.who === R.win && !e.end).pop(); if (e) L.push({ ...clipCut(R, e), big: 1, end: true }); }
+  /* 다리나 몸통이 무너져 끝난 경기 */ if (R.over && R.win >= 0 && R.how !== "판정" && R.how !== "실격" && !["닥터 스톱", "기권", "반칙"].includes(R.by) && !L.some(c => c.end)) { const e = R.E.filter(e => e.big && e.who === R.win && !e.end).pop(); if (e) L.push({ ...clipCut(R, e), big: 1, end: true }); }
   R.clips.push(...L);
   const h = R.E.filter(e => e.hit && !e.miss && e.dmg && e.tech && !clipBig(e) && !e.ground).sort((a, b) => b.dmg - a.dmg)[0]; if (h && (!R.best || h.dmg > R.best.dmg)) R.best = clipCut(R, h);
 }
@@ -60,7 +60,7 @@ const nickPick = (f, k) => k === "말투" ? NICKS.말투[voiceOf(f)] : NICKS[k][
 function nickWhy(f) {
   const W = f.hist.filter(h => h.r === "승"), L = f.hist.filter(h => h.r === "패"), n = p => W.filter(p).length, ko = h => h.how === "KO" || h.how === "TKO", out = [], add = (k, c) => c && out.push(k);
   add("허풍", (f.lie || 0) >= 3); add("체중", (f.fatN || 0) >= 2); add("다운", L.filter(ko).length >= 2 && L.filter(ko).length >= W.length * .4); add("연패", f.streak <= -4); add("아쉬움", L.filter(h => h.by === "스플릿").length >= 2);
-  add("역전", (f.upN || 0) >= 2); add("연승", f.streak >= 6); add("빠름", n(h => h.how !== "판정" && h.rd === 1) >= 3);
+  add("역전", (f.upN || 0) >= 2); add("연승", f.streak >= 6); add("빠름", n(h => !["판정", "실격"].includes(h.how) && h.rd === 1) >= 3);
   add("바닥", n(h => ko(h) && h.by === "파운딩") >= 2); add("킥", n(h => ko(h) && KICKS.includes(baseT(h.by))) >= 2); add("조르기", n(h => h.how === "서브미션") >= 3); add("주먹", n(h => ko(h) && !KICKS.includes(baseT(h.by)) && h.by !== "파운딩") >= 3); add("판정", n(h => h.how === "판정") >= 4); add("말투", W.length >= 3); return out;
 }
 /* 다른 체육관 선수는 전적에서 바로 나온다 */
@@ -95,6 +95,6 @@ function proDo(G, f, o, b, R, pre) {
 const callSay = b => b && b.call ? `${b.call}라운드 안에 끝낸다고 예고했어요` : "";
 /* 정산에서 부른다. 인기가 얼마나 움직였는지 남겨 결과 화면에 보여 준다 */
 function callEnd(G, b, R, f) {
-  if (!b.call) return; const y = R.win === 0 && R.how !== "판정" && R.round <= b.call, t = f.tm.includes("언행일치"), p0 = f.pop; f.pop = clamp(f.pop + (y ? (t ? 18 : 10) : t ? -8 : -4), 0, 100); b.callOk = y; b.callFx = Math.round(f.pop - p0);
+  if (!b.call) return; const y = R.win === 0 && !["판정", "실격"].includes(R.how) && R.round <= b.call, t = f.tm.includes("언행일치"), p0 = f.pop; f.pop = clamp(f.pop + (y ? (t ? 18 : 10) : t ? -8 : -4), 0, 100); b.callOk = y; b.callFx = Math.round(f.pop - p0);
   news(G, y ? `${f.name}, 예고한 대로 ${b.call}라운드 안에 끝냈습니다! 팬들이 난리입니다.` : `${f.name}, ${b.call}라운드 안에 끝낸다던 예고가 빗나갔습니다.`, "인기", f.id);
 }

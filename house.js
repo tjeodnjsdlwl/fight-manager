@@ -66,7 +66,7 @@ function jobTake(G0, x) {
 }
 /* 매주: 관장의 바람을 이뤘는지, 다른 체육관이 부르는지 */
 function jobWeek(G) {
-  const x = G.wish; if (x) { const q = WISH[x.k]; if (q.ok(G, x)) { const m = [300, 800, 2000, 4000][G.lv]; G.wish = null; G.money += m; G.fame = clamp(G.fame + 6, 0, 100); G.ask.push({ k: "wish", t: q.t(x), m }); news(G, `관장의 바람을 이뤘습니다. 지원금 ${won(m)}, 명성 +6`, "체육관"); } else if (G.week > x.by) { G.over = true; G.fired = 1; news(G, `관장의 바람을 이루지 못해 ${G.gym}에서 물러납니다.`, "끝"); } else if (x.by - G.week === 12) news(G, `관장이 지켜보고 있습니다. 12주 남았어요. ${q.t(x)}`, "체육관"); return; }
+  const x = G.wish; if (x) { const q = WISH[x.k]; if (q.ok(G, x)) { const m = [300, 800, 2000, 4000][G.lv]; G.wish = null; G.money += m; G.fame = clamp(G.fame + 6, 0, 100); G.ask.push({ k: "wish", t: q.t(x), m }); news(G, `관장의 바람을 이뤘습니다. 지원금 ${won(m)}, 명성 +6`, "체육관"); } else if (G.week > x.by) { G.over = true; G.fired = 1; news(G, `관장의 바람을 이루지 못해 ${G.gym}에서 물러납니다.`, "끝"); } else if (SHUT.boss.includes(x.by - G.week + 1)) G.ask.push({ k: "shutb" }); if (G.wish && !G.over && x.by - G.week === 12) news(G, `관장이 지켜보고 있습니다. 12주 남았어요. ${q.t(x)}`, "체육관"); return; }
   if (G.over || G.fame < JOB_FAME || G.week - Math.max(G.w0 || 1, G.jobW || 0) < JOB_WAIT || !mine(G).length || rnd(G) >= .04) return;
   G.jobW = G.week; const L = jobList(G, G.fame >= 55 ? 2 : 1).filter(x => x.lv >= Math.min(2, G.lv)); if (L.length) { G.jobs = L; G.ask.push({ k: "job" }); }
 }

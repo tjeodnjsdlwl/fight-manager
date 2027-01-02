@@ -11,6 +11,11 @@ function docGuest(F, t, w) {
   if (!on) return [gMan(SHOW.walkPose(ph, { arm: .9 }), G_DOC, x, z, k < .97 ? d : -d)];
   const s = Math.sin(t * 2.3), chk = gGo(u, 1.9, 2.4); return [gMan(SHOW.standPose({ t, a: .09 * chk, lh: V.lerp([.05, -.53, .2], [.4, .13 + .03 * s, .07], chk), rh: V.lerp([.05, -.53, -.2], [.36, .06 - .03 * s, -.1], chk) }), G_DOC, x, z, -d)];
 }
+/* 쓰러져 못 움직이는 선수: 발 쪽에서 뛰어와 몸 뒤편에 한쪽 무릎을 꿇고 목과 등을 살핀다 */
+function docKneel(F, t, w) {
+  const b = F[w.i], h = Math.sign(b.hed[0] - b.pel[0]) || 1, u = t - w.a, k = gGo(u, 0, 1.6), x = b.pel[0] - h * (2.9 - 2.82 * k), z = b.pel[2] - .5; if (k < .98) return [gMan(SHOW.walkPose(k * 2.7, { a: .12, arm: 1.2 }), G_DOC, x, z, h)];
+  const d = gGo(u, 1.55, 2.3), s = Math.sin(t * 2.6) * .03, S = SHOW.standPose({ t, a: .1 }); return [gMan({ ...S, p: [0, V.lerp([0, .895, 0], [0, .47, 0], d)[1], 0], a: .1 + .62 * d, h: [.16 * d, 0], lh: V.lerp([.05, -.53, .2], [.34, -.36 + s, .2], d), rh: V.lerp([.05, -.53, -.2], [.28, -.38 - s, .05], d), ...(d > .05 ? { lf: { g: [.1 + .2 * d, .07, .13] }, rf: d > .6 ? { k: [-.1, -.12] } : [-.02 - .3 * d, .07, -.15] } : {}) }, G_DOC, x, z, h)];
+}
 /* 난투: 두 명씩 뛰어들어 짝을 지어 밀치고 주먹을 휘두르다가 떨어져 나온다 */
 function meleeGuest(F, t) {
   const u = t - P.mel, out = []; if (u < 0) return out; const A = F[0].pel, B = F[1].pel, d = Math.sign(B[0] - A[0]) || 1, c = (A[0] + B[0]) / 2;
@@ -24,7 +29,7 @@ function meleeGuest(F, t) {
   return out;
 }
 /* Stage 가 그릴 때마다 부른다 */
-function guests(F) { if (!P || !P.E) return []; const t = P.time, w = (P.docs || []).find(w => t >= w.a && t < (w.out ? 1e9 : w.b + 1.2)); return w ? docGuest(F, t, w) : P.mel != null ? meleeGuest(F, t) : []; }
+function guests(F) { if (!P || !P.E) return []; const t = P.time, w = (P.docs || []).find(w => t >= w.a && t < (w.out ? 1e9 : w.b + 1.2)); return w ? (w.down ? docKneel : docGuest)(F, t, w) : P.mel != null ? meleeGuest(F, t) : []; }
 /* 정강이가 부러지는 순간: 몸 그림의 정강이가 꺾이고, 화면이 다리 쪽으로 당겨지며 느려진다. 돌려주는 값 = 시간이 흐르는 빠르기 */
 function snapRun(s, t) {
   const e = P.snaps.find(e => t >= e.at - .18), u = e ? t - e.at : -9; s.snapd = e ? { v: e.bone.v, side: e.bone.side, t: u } : null; const on = e && u < 2.1;
@@ -34,6 +39,7 @@ function snapRun(s, t) {
 function meleeSet() {
   P.snaps = P.E.filter(e => e.bone && e.bone.part === "정강이" && e.bone.g > 1);
   P.docs = P.E.filter(e => e.doc != null && e.mv === "doc").map(e => { const end = P.E.find(x => x.s > e.s && (x.docOk != null || x.mv === "docko")); return { i: e.doc, a: e.s + (e.docF ? .5 : .1), b: end ? end.s : e.s + 4.6, out: !!end && end.mv === "docko" }; });
+  /* 후두부 가격으로 쓰러진 선수에게는 링 닥터가 바로 들어온다 */ if (!R.yc) P.E.filter(e => e.nape && e.stop && e.nape.g > 0).forEach(e => { P.docs.push({ i: e.nape.v, a: e.s + 1.5, b: e.s + 9, out: true, down: 1 }); P.len = Math.max(P.len, e.s + 6); });
   P.mel = null; const f = me0(), o = op0(); if (!R.over || R.yc) return; R.mel = meleeOn(G, B, f, o, R); if (!R.mel) return;
   const last = P.E[P.E.length - 1], at = Math.max(R.s, last ? last.s : 0) + 1.5, ko = R.how !== "판정", w = R.win === 1 ? 1 : 0, A = (s, who, c, x = {}) => R.acts.push({ s: at + s, who, c, ...x }), say = (s, txt) => P.E.push({ s: at + s, t: last ? last.t : 300, who: 1, mv: "melee", txt, big: true, snap: last.snap, pos: last.pos, ground: null });
   P.mel = at; if (ko) { A(1.7, w, "lean"); A(2.9, w, "cross", { miss: 1 }); A(4.1, w, "duck"); A(5, w, "hook", { miss: 1 }); } else { A(.9, 1, "cross", { miss: 1 }); A(.95, 0, "lean"); A(2, 0, "hook", { miss: 1 }); A(2.1, 1, "duck"); A(3.1, 1, "jab", { miss: 1 }); A(3.15, 0, "slipL"); A(4.2, 0, "cross", { miss: 1 }); A(4.25, 1, "lean"); }

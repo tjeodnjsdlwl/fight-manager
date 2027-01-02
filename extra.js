@@ -36,7 +36,7 @@ function teeWeek(G) {
 function extraFight(G, b, R, rows) {
   const f = F(G, b.a); if (b.cutman) rows.push(["전담 지혈사", -CUTMAN]); f.leak = 0;
   if (R.foul === 1 && R.how !== "실격" && rnd(G) * 100 < FOUL_LEAK) { G.fame = clamp(G.fame - 6, 0, 100); news(G, `느린 화면에 반칙이 잡혔습니다. ${f.name} 측이 고개를 숙였습니다. 명성 -6`, "사고", f.id); }
-  if (R.how === "실격" && R.win === 1) { G.fame = clamp(G.fame - 5, 0, 100); f.trust = clamp(f.trust - 5, 0, 100); }
+  if (R.how === "실격" && R.win === 1 && R.by !== NAPE_T) { G.fame = clamp(G.fame - 5, 0, 100); f.trust = clamp(f.trust - 5, 0, 100); }
   if (rnd(G) * 100 >= testP(b.org)) return;
   if (!(f.dope > 0)) { f.trust = clamp(f.trust + 5, 0, 100); news(G, `${f.name}, 약물 검사를 깨끗하게 통과했습니다. 신뢰 +5`, "검사", f.id); return; }
   f.ban = G.week + BAN_W; f.dope = 0; f.deals = []; G.spon = G.spon.filter(o => o.f !== f.id); f.trust = clamp(f.trust - 10, 0, 100); f.morale = clamp(f.morale - 30, 0, 100); f.pop = Math.round(f.pop * .5); G.fame = clamp(G.fame - 15, 0, 100); if (isChamp(G, f)) vacate(G, f); G.offers = G.offers.filter(o => o.a !== f.id);

@@ -38,10 +38,10 @@ ACT.blday = v => { blDay = +v; render(1); };
 { const old = CHG.day; CHG.day = (v, e) => { blDay = +e.dataset.i; old(v, e); }; }
 
 /* ── 회복 엑스레이 ── 뼈가 부러진 부상만 금을 그린다. 힘줄과 근육은 찢어진 틈, 나머지는 부기 */
-const XKIND = { "눈가": ["부기", "부기", "금"], "어깨": ["부기", "빠짐", "근육"], "손": ["부기", "금", "금"], "갈비": ["부기", "부기", "금"], "무릎": ["부기", "힘줄", "힘줄"], "팔꿈치": ["부기", "힘줄", "금"], "정강이": ["부기", "금", "금"], "종아리": ["근육", "틈", "근육"], "머리": ["머리", "머리", "머리"], "두개골": ["금", "금", "머리"], "눈": ["눈", "눈", "먼눈"], "코": ["부기", "금", "금"], "턱": ["부기", "부기", "금"], "치아": ["이", "이", "이"], "귀": ["부기", "귀", "귀"], "목": ["부기", "목", "금"], "내장": ["속", "속", "속"], "발목": ["부기", "힘줄", "금"] };
+const XKIND = { "눈가": ["부기", "부기", "금"], "어깨": ["부기", "빠짐", "근육"], "손": ["부기", "금", "금"], "갈비": ["부기", "부기", "금"], "무릎": ["부기", "힘줄", "힘줄"], "팔꿈치": ["부기", "힘줄", "금"], "정강이": ["부기", "금", "금"], "종아리": ["근육", "틈", "근육"], "머리": ["머리", "머리", "머리"], "두개골": ["금", "금", "머리"], "눈": ["눈", "눈", "먼눈"], "코": ["부기", "금", "금"], "턱": ["부기", "부기", "금"], "치아": ["이", "이", "이"], "귀": ["부기", "귀", "귀"], "목": ["부기", "목", "금"], "내장": ["속", "속", "속"], "발목": ["부기", "힘줄", "금"], "후두부": ["부기", "머리", "목"] };
 const XSAY = { "금": ["금이 또렷해요", "금이 붙고 있어요", "거의 다 붙었어요"], "틈": ["찢어진 틈이 벌어져 있어요", "틈이 메워지고 있어요", "거의 다 아물었어요"], "힘줄": ["찢어진 틈이 벌어져 있어요", "틈이 이어지고 있어요", "거의 다 이어졌어요"], "근육": ["근육이 많이 상했어요", "근육이 아물고 있어요", "거의 다 아물었어요"], "빠짐": ["빠졌던 자리가 많이 부었어요", "부기가 빠지고 있어요", "거의 다 가라앉았어요"], "부기": ["많이 부었어요", "부기가 빠지고 있어요", "거의 다 가라앉았어요"], "눈": ["앞이 잘 안 보여요", "조금씩 또렷해지고 있어요", "거의 다 보여요"], "먼눈": ["이쪽 눈은 아무것도 안 보여요", "상처는 아물지만 눈은 돌아오지 않아요", "한쪽 눈으로 사는 데 익숙해지고 있어요"], "이": ["잇몸이 많이 부었어요", "잇몸이 아물고 있어요", "거의 다 아물었어요"], "귀": ["귀가 먹먹해요", "조금씩 들려요", "거의 다 아물었어요"], "목": ["목을 못 돌려요", "조금씩 돌아가요", "거의 다 풀렸어요"], "속": ["숨만 쉬어도 아파요", "통증이 줄고 있어요", "거의 다 나았어요"], "머리": ["어지럼이 남아 있어요", "조금씩 맑아지고 있어요", "거의 다 맑아졌어요"] };
 const SKIN_K = ["눈", "먼눈", "이", "귀", "목", "속", "머리"];
-const xk = i => XKIND[i.part][i.g], xart = i => SKIN_K.includes(xk(i)) || ["눈가", "코", "턱", "귀", "목"].includes(i.part) && xk(i) === "부기" ? "skin" : ({ "근육": "muscle", "머리": "skin" })[xk(i)] || "bone";
+const xk = i => XKIND[i.part][i.g], xart = i => SKIN_K.includes(xk(i)) || ["눈가", "코", "턱", "귀", "목", "후두부"].includes(i.part) && xk(i) === "부기" ? "skin" : ({ "근육": "muscle", "머리": "skin" })[xk(i)] || "bone";
 const xsay = i => XSAY[xk(i)][healOf(i) < .34 ? 0 : healOf(i) < .75 ? 1 : 2];
 const fullW = i => INJURY[i.part].g[i.g][1];
 /* 지금 나가면 어떻게 되나: 엔진의 셈을 그대로 말한다 */
@@ -61,7 +61,7 @@ function mendCrack(c, S, q, off, w, h) {
 }
 /* 비출 자리: 관절 둘 사이의 자리, 보이는 너비 m, 오른쪽을 볼 때의 각도 */
 const XCAM = { "눈가": [P => P.hed, .34, -1.05], "머리": [P => P.hed, .4, -1.05], "어깨": [(P, s) => V.add(P[s + "Sh"], [0, -.05, 0]), .5, -1.35], "손": [(P, s) => V.lerp(P[s + "Wr"], P[s + "Hd"], .5), .25, -1.5], "갈비": [(P, s, sp) => sp, .42, -1], "무릎": [(P, s) => P[s + "Kn"], .4, -1], "팔꿈치": [(P, s) => P[s + "El"], .4, -1.5], "정강이": [(P, s) => V.lerp(P[s + "Kn"], P[s + "An"], .5), .5, -1.1], "종아리": [(P, s) => V.lerp(P[s + "Kn"], P[s + "An"], .4), .5, 1.5], "목": [P => V.add(P.hed, [0, -.13, 0]), .46, -1.05], "내장": [(P, s, sp) => sp, .6, -1.3], "발목": [(P, s) => V.add(P[s + "An"], [0, .04, 0]), .4, -1] };
-for (const k of ["두개골", "눈", "코", "턱", "치아", "귀"]) XCAM[k] = XCAM["머리"];
+for (const k of ["두개골", "눈", "코", "턱", "치아", "귀", "후두부"]) XCAM[k] = XCAM["머리"];
 function xrayDraw(cv, f, i) {
   const side = i.side || i.eye || ((f.id + i.w) % 2 ? "왼" : "오른"), s = side === "왼" ? "l" : "r", h = 1 - healOf(i), kind = xk(i), art = xart(i), [spot, span, y] = XCAM[i.part], turn = s === "r" ? y : i.part === "종아리" ? y : -Math.PI - y;
   const d = Math.min(devicePixelRatio || 1, 2), W = cv.width = Math.round(cv.clientWidth * d), H = cv.height = Math.round(cv.clientHeight * d), c = cv.getContext("2d"); if (!W || !H || figOn !== 1) return null; const look = blMan(f), P = BV.spin(BV.stand(look.body), turn), S = Math.min(W, H) / span; look.mo = look.body.mo;
@@ -103,7 +103,7 @@ ASKS.early = (a, f) => {
 ACT.earlyask = v => { const a = G.ask.shift(), f = F(G, a.f), b = G.books.find(b => b.id === a.b); if (b) { if (+v && rnd(G) * 100 < earlyYes(f)) { b.early = 1; toast("다친 채로 나가기로 했어요"); } else { if (+v) f.trust = clamp(f.trust - 3, 0, 100); bookDrop(f, b); toast(+v ? `${j(f.name, "이/가")} 거절해서 경기가 취소됐어요` : "경기를 취소했어요"); } } done(); };
 
 /* ── 몸에 남은 기록 ── 지난 부상, 찢어진 눈썹, 다운을 자리마다 모은다 */
-const MSPOT = { "눈가": "머리", "두개골": "머리", "눈": "머리", "코": "머리", "턱": "머리", "치아": "머리", "귀": "머리", "내장": "배", "발목": "정강이", "팔꿈치": "아래팔" };
+const MSPOT = { "눈가": "머리", "후두부": "머리", "두개골": "머리", "눈": "머리", "코": "머리", "턱": "머리", "치아": "머리", "귀": "머리", "내장": "배", "발목": "정강이", "팔꿈치": "아래팔" };
 function bodyMarks(f) {
   const M = {}, L0 = part => Object.values(M).find(m => m.part === part), get = (part, side) => M[part + side] = M[part + side] || { part, side, n: 0, sev: 0, L: {}, x: [], w: 0 };
   [...(f.old || []), ...f.inj].forEach(o => { if (!INJURY[o.part]) return; const m = get(o.part, o.side || o.eye || ""), g = o.g ?? Math.max(0, INJURY[o.part].g.findIndex(x => x[0] === o.n)), nm = o.n || o.name; m.n++; m.sev += 1 + g * 2 + (o.left ? 2 : 0); if (o.weeks > 0) { m.sev += 3; m.now = 1; m.x.unshift(`${nm} (아직 낫는 중)`); } else m.L[nm] = (m.L[nm] || 0) + 1; if (o.w >= m.w) { m.w = o.w; m.last = o; } if (o.left && lostOf(o)) m.x.push(lostOf(o)); if (o.left) for (const k in o.left) (m.lx ||= {})[k] = (m.lx[k] || 0) + o.left[k]; });
@@ -119,8 +119,8 @@ const markList = (f, L) => `<ol class="bl-marks">${L.map(m => `<li><div><b>${mar
 const markView = f => { const L = bodyMarks(f); return `<section class="bl bl-mk"><h2>몸에 남은 기록</h2>${L.length ? markFigs(f) + markList(f, L) : `<p>아직 다친 기록이 없어요.</p>`}</section>`; };
 /* 은퇴할 때 읽는 몸의 이야기. 기록에 있는 것만 말한다 */
 function bodyStory(f) {
-  const L = bodyMarks(f), n = f.w + f.l + f.d, out = [`${n}경기를 뛰었어요.`], big = (f.old || []).filter(o => INJURY[o.part] && (o.g ?? 0) > 0 || o.left).sort((a, b) => (b.g || 0) - (a.g || 0) || a.w - b.w).slice(0, 2).sort((a, b) => a.w - b.w);
-  big.forEach(o => out.push(`${dateStr(o.w)}, ${o.by ? `${o.by}전에서 ` : ""}${j(injName(o), "을/를")} 겪고 ${Math.max(1, (o.end || o.w) - o.w)}주 만에 돌아왔어요.`));
+  const L = bodyMarks(f), n = f.w + f.l + f.d, out = [`${n}경기를 뛰었어요.`], big = (f.old || []).filter(o => !(o.part === "후두부" && o.g > 1)).filter(o => INJURY[o.part] && (o.g ?? 0) > 0 || o.left).sort((a, b) => (b.g || 0) - (a.g || 0) || a.w - b.w).slice(0, 2).sort((a, b) => a.w - b.w);
+  if (f.dis) out.push(`${dateStr(f.dis.w)}, ${f.dis.by ? `${f.dis.by}전에서 ` : ""}뒤통수를 맞아 척수를 다쳤어요.`); big.forEach(o => out.push(`${dateStr(o.w)}, ${o.by ? `${o.by}전에서 ` : ""}${j(injName(o), "을/를")} 겪고 ${Math.max(1, (o.end || o.w) - o.w)}주 만에 돌아왔어요.`));
   const cut = L.filter(m => m.part === "눈가" && m.cut).sort((a, b) => b.cut - a.cut)[0]; if (cut) out.push(`${cut.side} 눈썹은 ${cut.cut}경기에서 찢어졌어요.`); if (f.kd) out.push(`다운은 모두 ${f.kd}번 당했어요.`); const now = f.inj.filter(i => i.weeks > 0).map(i => injName(i)); if (now.length) out.push(`${j(now.join(", "), "이/가")} 다 낫기 전에 떠나요.`); else if (!L.length) out.push("크게 다친 기록 없이 떠나요."); return out;
 }
 ASKS.bye = (a, f) => {
@@ -131,7 +131,7 @@ ASKS.bye = (a, f) => {
 /* ── 그리기 ── */
 function markDraw(cv, f, turn, L = bodyMarks(f)) {
   const hurt = {}; L.forEach(m => { if (m.weak) hurt[`${m.side}${m.side ? " " : ""}${MSPOT[m.part] || m.part}`] = .5; }); const v = BV.still(cv, blMan(f), { turn, hurt }); if (!v) return; const c = cv.getContext("2d"), d = cv.width / cv.clientWidth, r = 12 * d, put = [];
-  L.forEach((m, n) => { const back = m.part === "종아리" || m.part === "팔꿈치"; if (back !== (turn === "뒤")) return; const a = v.at(`${m.side || (m.part === "갈비" ? "왼" : "오른")} ${MSPOT[m.part] || m.part}`); if (!a) return; let x = clamp(a.x, r * 1.2, cv.width - r * 1.2), y = a.y; const [hx, hy] = v.pj(v.P.hed); if (m.part === "머리") { x = hx; y = Math.max(r * 1.2, hy - .13 * v.S - r); } if (m.part === "눈가") { x = hx + (m.side === "오른" ? -1 : 1) * (.11 * v.S + r); y = hy; } while (put.some(p => Math.hypot(p[0] - x, p[1] - y) < r * 2.1)) y += r * .6; put.push([x, y]);
+  L.forEach((m, n) => { const back = ["종아리", "팔꿈치", "후두부"].includes(m.part); if (back !== (turn === "뒤")) return; const a = v.at(`${m.side || (m.part === "갈비" ? "왼" : "오른")} ${MSPOT[m.part] || m.part}`); if (!a) return; let x = clamp(a.x, r * 1.2, cv.width - r * 1.2), y = a.y; const [hx, hy] = v.pj(v.P.hed); if (m.part === "머리") { x = hx; y = Math.max(r * 1.2, hy - .13 * v.S - r); } if (m.part === "눈가") { x = hx + (m.side === "오른" ? -1 : 1) * (.11 * v.S + r); y = hy; } while (put.some(p => Math.hypot(p[0] - x, p[1] - y) < r * 2.1)) y += r * .6; put.push([x, y]);
     c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = m.weak ? "#c8202c" : "#fff"; c.fill(); c.lineWidth = 2 * d; c.strokeStyle = m.weak ? "#fff" : "#17171a"; c.stroke(); c.fillStyle = m.weak ? "#fff" : "#17171a"; c.font = `800 ${14 * d}px Pretendard, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(n + 1, x, y + d * .5); });
 }
 function blDraw(cv) {

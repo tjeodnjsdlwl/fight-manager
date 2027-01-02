@@ -76,4 +76,4 @@ function goalWeek(G) {
 }
 function goalYear(G) { if (!mine(G).length) return; const o = G.goal; if (o) goalWeek(G); const a = o ? [o.L.filter(g => g.ok).length, o.L.length] : null; goalNew(G); G.ask.push({ k: "goalnew", a, y: G.goal.y }); }
 /* 경기가 끝나면 세어 둔다 */
-function goalFight(G, b, R) { if (R.win !== 0) return; cntUp(G, "win"); if (R.how !== "판정") cntUp(G, "fin"); if (b.title) cntUp(G, "belt"); }
+function goalFight(G, b, R) { if (R.win !== 0) return; cntUp(G, "win"); if (!["판정", "실격"].includes(R.how)) cntUp(G, "fin"); if (b.title) cntUp(G, "belt"); }

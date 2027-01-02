@@ -8,7 +8,7 @@ function meleeWhy(G, b, f, o, R) {
 }
 const meleeP = L => Math.min(MEL.max, L.reduce((s, l) => s + l[1], 0));
 /* 같은 경기는 몇 번을 다시 계산해도 같은 결과. 크게 다친 사람이 있으면 아무도 안 뛰어든다 */
-const meleeOn = (G, b, f, o, R) => R.over && R.by !== "닥터 스톱" && !R.S.some(s => (s.bone || []).some(x => x.g > 1)) && !R.towel && hash(`mel${f.id}_${o.id}_${G.week}`) * 100 < meleeP(meleeWhy(G, b, f, o, R));
+const meleeOn = (G, b, f, o, R) => R.over && R.by !== "닥터 스톱" && !R.S.some(s => s.npG > 0 || (s.bone || []).some(x => x.g > 1)) && !R.towel && hash(`mel${f.id}_${o.id}_${G.week}`) * 100 < meleeP(meleeWhy(G, b, f, o, R));
 /* 감독의 수습 [이름, 설명, 벌금 배수, 출전 정지 주] */
 const MEL_DO = [["먼저 고개를 숙인다", "상대 체육관에 찾아가 사과해요", .5, 0], ["우리 선수 편을 든다", "먼저 뛰어든 건 저쪽이라고 해요", 1, 4], ["다시 붙자고 한다", "카메라 앞에서 재대결을 걸어요", 1.5, 6]];
 const meleeFine = (b, i) => Math.round(MEL_FINE[b.org || 0] * MEL_DO[i][2] * (b.tn && MEL_DO[i][3] ? 1.3 : 1) / 10) * 10;

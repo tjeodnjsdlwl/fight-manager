@@ -7,7 +7,7 @@ function clipShow(L, after) {
   RV = { L: L.map(clipPure), n: 0, el, after, spd: 0, pick: null, bt: 0, back: document.activeElement }; clipOpen();
 }
 const clipStop = () => { if (!RV) return; cancelAnimationFrame(RV.raf); RV.el.remove(); RV = null; };
-const clipFx = c => c.bone ? `${c.f[c.bone.v].name} 부상` : c.tap ? "탭을 받아 냈어요" : c.dmg ? `${c.area} 충격 +${c.dmg}` : c.quit ? "항복을 받아 냈어요" : c.end ? c.yc != null ? "싸움을 끝냈어요" : "경기를 끝냈어요" : "";
+const clipFx = c => c.bone ? `${c.f[c.bone.v].name} 부상` : c.nape ? `${c.f[1 - c.who].name} 뒤통수 충격 +${c.dmg}` : c.tap ? "탭을 받아 냈어요" : c.dmg ? `${c.area} 충격 +${c.dmg}` : c.quit ? "항복을 받아 냈어요" : c.end ? c.yc != null ? "싸움을 끝냈어요" : "경기를 끝냈어요" : "";
 function clipOpen() {
   const c = RV.c = RV.L[RV.n], more = RV.n < RV.L.length - 1, w = c.f[c.who];
   RV.el.innerHTML = `<div class="rvt"><b>다시 보기</b><span>${RV_SPD[RV.spd][0]} 속도</span>${RV.L.length > 1 ? `<small>${RV.n + 1} / ${RV.L.length}</small>` : ""}</div><div class="rvw"><canvas aria-label="${esc(clipName(c))} 장면"></canvas>${hitHead()}</div>
@@ -51,7 +51,7 @@ const nickInfo = f => f.nick ? `<p style="margin-top:4px">별명 <b>${nickQ(f)}<
 const nickRow = n => n ? `<div class="nkb"><p class="big">새 별명 “${n.n}”</p><p>${n.why} 팬들이 이렇게 부르기 시작했어요.</p><p class="coach">${esc(me0().name)}: ${n.say}</p>${kv("인기", "+5", "up")}${kv("사기", plus(n.mo), n.mo > 0 ? "up" : "dn")}</div>` : "";
 
 /* ── 예고 ── */
-const callRow = b => b.call && b.callFx !== undefined ? `<div class="callr ${b.callOk ? "ok" : ""}"><p class="big">${b.callOk ? "예고 성공!" : "예고가 빗나갔어요"}</p><p>${b.call}라운드 안에 끝낸다고 했고, ${R.win === 0 && R.how !== "판정" ? `${R.round}라운드에 끝냈어요` : R.win === 0 ? "판정까지 가서 이겼어요" : R.win < 0 ? "비겼어요" : "졌어요"}.</p>${kv("인기", plus(b.callFx), b.callFx >= 0 ? "up" : "dn")}</div>` : "";
+const callRow = b => b.call && b.callFx !== undefined ? `<div class="callr ${b.callOk ? "ok" : ""}"><p class="big">${b.callOk ? "예고 성공!" : "예고가 빗나갔어요"}</p><p>${b.call}라운드 안에 끝낸다고 했고, ${R.win === 0 && R.how === "실격" ? "상대가 실격했어요" : R.win === 0 && R.how !== "판정" ? `${R.round}라운드에 끝냈어요` : R.win === 0 ? "판정까지 가서 이겼어요" : R.win < 0 ? "비겼어요" : "졌어요"}.</p>${kv("인기", plus(b.callFx), b.callFx >= 0 ? "up" : "dn")}</div>` : "";
 
 /* ── 판정 항의 ── */
 let PRO = null;

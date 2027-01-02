@@ -99,3 +99,6 @@ body{text-wrap:pretty}
 /* 야차룰: 장소 그림, 도전장, 까닭 */
 .ycv{display:block;width:100%;aspect-ratio:16/8;border-radius:8px;margin-bottom:14px;background:#15161f}.ycq{margin:12px 0;padding:12px 14px;border-radius:6px;background:#17171a;color:#fff;font-weight:700}.ycd{margin:12px 0}.ycd summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--blue)}.ycw{display:block;font-weight:400;color:var(--sub);font-size:14px}
 .ycl [data-act=view][data-v="1"]{display:none}.ycl .clock small{white-space:nowrap}
+
+/* 문 닫기 예고 줄 */
+.shb{display:block;width:100%;text-align:left;background:var(--red);color:#fff;padding:12px 14px;margin-bottom:10px;min-height:52px}.shb b,.shb small{display:block}.shb b{font-size:17px}.shb small{font-size:14px;color:#fff;margin-top:2px}.shb.y{background:#17171a}

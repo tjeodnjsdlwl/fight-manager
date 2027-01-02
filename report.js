@@ -31,7 +31,7 @@ function fightReport(G, f, o, R, b) {
   if (ac >= oc + 7) add(good, 6, `적중률이 ${ac}%로 상대(${oc}%)보다 높았어요.`); if (ac <= oc - 7) { add(bad, 6, `적중률이 ${ac}%로 상대(${oc}%)보다 낮았어요.`); fix.push([5, { k: "day", d: f.style.includes("그래플러") ? "타격" : f.sp ? "특기" : "타격", t: "정확도를 올려요" }]); }
   if (R.how === "서브미션" && !win && R.win >= 0) { add(bad, 10, `${R.by}에 걸려 끝났어요. 서브미션 방어가 ${attr(f, "서브미션 방어")}예요.`); fix.push([10, { k: "day", d: "주짓수", t: "조르기 방어를 배워요" }]); }
   if ((R.how === "KO" || R.how === "TKO") && R.win === 1) { add(bad, 10, `${R.by}에 무너졌어요. 그때까지 머리에 쌓인 충격이 ${Math.min(100, Math.round(A.head))}이었어요.`); fix.push([8, { k: "day", d: "수비", t: "맞지 않는 연습이 필요해요" }]); }
-  if (win && R.how !== "판정") add(good, 10, `${j(R.by, "으로/로")} ${R.round}라운드에 끝냈어요.`);
+  if (win && R.how === "실격") add(good, 10, `상대가 ${j(R.by, "으로/로")} 실격했어요.`); else if (win && R.how !== "판정") add(good, 10, `${j(R.by, "으로/로")} ${R.round}라운드에 끝냈어요.`);
   const CA = R.calls || [], hitC = CA.filter(c => c.o.r && c.o.r.lv > 0), shook = CA.find(c => c.o.r && c.o.r.lv < 0); if (CA.length > 1 && hitC.length * 2 >= CA.length) add(good, 4 + hitC.length * .5, `외침과 작전 ${CA.length}번 중 ${hitC.length}번이 먹혔어요.`); if (shook) { const w = shook.o.r.L.filter(l => l[1] < 0).sort((x, y) => x[1] - y[1])[0]; add(bad, 6, `${shook.rd}라운드에 「${callName(shook.o)}」 때문에 흔들렸어요.${w ? ` ${w[0]}.` : ""}`); }
   const CS = (A.cbs || []).filter(c => c.n); CS.forEach(c => { if (c.full >= 2) add(good, 6 + c.full * .5, `「${c.nm}」 연결이 ${c.n}번 중 ${c.full}번 다 들어갔어요.`); if (c.rd >= 3 && c.rd * 3 >= c.n) add(bad, 6, `「${c.nm}」 연결을 ${c.rd}번 읽혔어요. 덜 쓰거나 새로 만들어 보세요.`); });
   if (R.studied && (A.stat[R.studied] || [0])[0] > 3) add(bad, 6, `상대 체육관이 우리 ${j(R.studied, "을/를")} 미리 연구해 왔어요. 다른 무기도 섞어 보세요.`);

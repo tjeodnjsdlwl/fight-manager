@@ -33,7 +33,7 @@ function bossLearn(G, k) { const B = G.boss; if (!B.pick || !BOSS[k] || bossLv(G
 /* 경기에서 얻는 경험. 준비와 외침이 맞아떨어질수록 많이 배운다 */
 function bossFight(G, b, R, odds) {
   const w = R.win === 0, L = [["경기를 치름", 20]], hit = (R.calls || []).filter(c => c.o.r && c.o.r.lv > 1).length, full = (R.S[0].cbs || []).reduce((s, c) => s + c.full, 0);
-  if (w) L.push(["이김", 15]); if (w && R.how !== "판정") L.push(["판정까지 안 가고 끝냄", 8]); if (w && odds <= 45) L.push([`예상 승률 ${odds}%를 뒤집음`, 12]); if (w && b.title) L.push(["벨트를 걸고 이김", 40]);
+  if (w) L.push(["이김", 15]); if (w && !["판정", "실격"].includes(R.how)) L.push(["판정까지 안 가고 끝냄", 8]); if (w && odds <= 45) L.push([`예상 승률 ${odds}%를 뒤집음`, 12]); if (w && b.title) L.push(["벨트를 걸고 이김", 40]);
   if (hit) L.push([`딱 맞은 외침과 작전 ${hit}번`, Math.min(16, hit * 4)]); if (full) L.push([`만든 콤비네이션이 다 들어감 ${full}번`, Math.min(12, full * 4)]);
   const v = L.reduce((s, x) => s + x[1], 0), a = bossFix(G).boss.lv; bossGain(G, v); R.bossXp = { L, v, up: G.boss.lv > a };
 }
