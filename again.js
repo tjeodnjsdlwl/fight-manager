@@ -14,9 +14,9 @@ const remP = (G, f, o, h, c) => clamp(Math.round(34 + clamp((f.elo - o.elo) * .0
 function remAsk(G, f, id, c) {
   const x = remFoes(G, f).find(x => x.o.id === id); if (!x || x.no) return false; const o = x.o, C = REM[c], p = remP(G, f, o, x.h, c);
   if (rnd(G) * 100 >= p) { f.rem = { ...(f.rem || {}), [o.id]: { w: G.week, n: remLog(f, o).n + 1 } }; news(G, `${o.name}, ${f.name}의 리매치 신청을 거절했습니다.`, "경기", f.id); return false; }
-  const title = isChamp(G, o) || isChamp(G, f), pay = Math.round(purseOf(G, f, o, title) * C.mul / 10) * 10, wait = Math.max(0, ...f.inj.map(i => i.weeks), ...o.inj.map(i => i.weeks)), home = CITY.findIndex(c => c[0] === o.town);
+  const title = isChamp(G, o) || isChamp(G, f), week = G.week + Math.max(ri(G, 5, 8) + Math.max(0, ...f.inj.map(i => i.weeks), ...o.inj.map(i => i.weeks)), koBan(G, f), koBan(G, o)), wk = f.org === 2 ? evUp(week) : week, pay = Math.round(purseOf(G, f, o, title) * C.mul / 10) * 10, home = CITY.findIndex(c => c[0] === o.town);
   if (f.rem) delete f.rem[o.id];
-  accept(G, { a: f.id, b: o.id, week: G.week + Math.max(ri(G, 5, 8) + wait, koBan(G, f), koBan(G, o)), show: pay, win: pay, until: G.week, org: f.org, tag: "리매치", rem: 1, ...(title ? { title: true } : {}), ...(f.org === 2 ? { far: C.away && home > 0 ? home : ri(G, C.away ? 1 : 0, CITY.length - 1) } : {}), ...(C.away ? { away: 1 } : {}) }); return true;
+  accept(G, { a: f.id, b: o.id, week: wk, show: pay, win: pay, until: G.week, org: f.org, tag: "리매치", rem: 1, ...(title ? { title: true } : {}), ...(f.org === 2 ? { far: !C.away ? evCity(wk) : home > 0 ? home : ri(G, 1, CITY.length - 1) } : {}), ...(C.away ? { away: 1 } : {}) }); return true;
 }
 /* 갚으면 크게 오르고, 또 지면 더 크게 내려간다 */
 function remEnd(G, b, R, f, o) {

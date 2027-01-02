@@ -22,7 +22,7 @@ const loadBox = () => `<div class="row" style="margin:12px 0"><button data-act="
 const saveView = () => `${cloudView()}<p class="sub">${noSave() ? "이 기기에는 저장할 자리가 없어요. 저장 글자를 복사해 두세요." : "이 기기의 이 주소에 자동으로 저장돼요."}${savedAt && !noSave() ? ` 마지막 저장: ${atStr(savedAt)}` : ""}</p><div class="row" style="margin:12px 0"><button data-act="copy">저장 글자 복사</button>${inFrame ? "" : `<button data-act="savefile">저장 파일 받기</button>`}<button data-act="newgame">처음부터 다시</button></div><h3 style="margin-top:18px">불러오기</h3>${loadBox()}`;
 
 let loadG = null;
-const loadDone = () => { G = faceFix(bossFix(koFix(staffFix(buzzFix(loadG))))); loadG = null; mine(G).forEach(f => fitOffers(G, f)); done(false); toast("불러왔어요"); };
+const loadDone = () => { G = faceFix(tnInit(bossFix(koFix(staffFix(buzzFix(loadG)))))); loadG = null; mine(G).forEach(f => fitOffers(G, f)); done(false); toast("불러왔어요"); };
 async function loadText(t) {
   const c = cloudOn && t && codeIn(t); if (c) { toast("불러오는 중이에요"); return cloudOpen(c, 1); } if (!t || !t.trim()) { toast("복사한 저장 글자가 없어요"); return; }
   toast("불러오는 중이에요"); try { loadG = await saveOpen(t); } catch (e) { toast("저장 글자가 맞지 않아요. 글자 전체를 다시 복사해 주세요."); return; }

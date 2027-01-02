@@ -14,7 +14,7 @@ const bowPow = f => power(f) - (f.bow ? 0 : BOW_LOW) + .3;
 const bowFoe = (G, f) => G.fs.filter(o => !o.mine && !o.retired && o.org <= f.org && o.org >= f.org - 1 && wcOf(o) === wcOf(f) && !busy(G, o.id) && !o.inj.length && !isChamp(G, o)).sort((a, b) => Math.abs(power(a) - bowPow(f)) - Math.abs(power(b) - bowPow(f)))[0];
 function bowGo(G, f) {
   const o = bowFoe(G, f); if (!o) return false; f.age += Math.floor((G.week - f.end) / 52); f.retired = false; if (!f.share) { sign(G, f, 10, 3); f.trust = 60; } f.mine = true; f.bow = f.bowed = 1; f.left = 3; f.inj = []; f.fat = 20; f.morale = 80; f.kg = f.base; f.camp = false; f.deals = f.deals || [];
-  const p = Math.round(purseOf(G, f, o, false) * bowPay / 10) * 10; accept(G, { a: f.id, b: o.id, week: G.week + 7, show: p, win: p, until: G.week + 1, org: f.org, tag: "전설의 복귀", ...(f.org === 2 ? { far: 0 } : {}) }); replan(G, f); return true;
+  const p = Math.round(purseOf(G, f, o, false) * bowPay / 10) * 10; accept(G, { a: f.id, b: o.id, week: f.org === 2 ? evUp(G.week + 7) : G.week + 7, show: p, win: p, until: G.week + 1, org: f.org, tag: "전설의 복귀", ...(f.org === 2 ? { far: 0 } : {}) }); replan(G, f); return true;
 }
 /* 마지막 경기가 끝난 주에 다시 은퇴한다 */
 function bowEnd(G, f) {

@@ -47,7 +47,7 @@ function fightReport(G, f, o, R, b) {
 /* 보고서의 고칠 점을 훈련표에 넣는다 */
 function fixDo(G, f, x) {
   if (x.k === "patch") { const d = f.drill = { guard: [], patch: [], ...(f.drill || {}) }; if (!d.patch.includes(x.v)) d.patch.push(x.v); if (!practiceDays(f)) setPractice(G, f, 1); return "작전 연습에 넣었어요"; }
-  if (f.auto && (x.d === "특기" || TRAIN[x.d].up.length)) { const L = x.d === "특기" ? ["특기"] : TRAIN[x.d].up.slice(0, 3); f.want = f.want || {}; L.forEach(k => f.want[k] = Math.max(f.want[k] || 0, 2)); f.planW = G.week; replan(G, f); return `${L.map(k => k === "특기" ? f.sp[0] : k).join(", ")}에 ++를 찍었어요`; }
+  if (f.auto && (x.d === "특기" || TRAIN[x.d].up.length)) { const L = x.d === "특기" ? ["특기"] : TRAIN[x.d].up.slice(0, 3); const was = wantPut(f, L, 2), nm = k => k === "특기" ? f.sp[0] : k; f.planW = G.week; replan(G, f); return `${L.map(nm).join(", ")}에 ++를 찍었어요${was.length ? `. ${was.map(nm).join(", ")}의 표시는 뺐어요` : ""}`; }
   if (f.plan.includes(x.d)) { const c = {}; f.plan.forEach(d => c[d] = (c[d] || 0) + 1); if (c[x.d] >= 2) return `${x.d} 훈련이 이미 ${c[x.d]}일 있어요`; }
   const n = {}; f.plan.forEach(d => n[d] = (n[d] || 0) + 1); const i = [...f.plan.keys()].filter(i => f.plan[i] !== "휴식" && f.plan[i] !== x.d && f.plan[i] !== "감량").sort((a, b) => n[f.plan[b]] - n[f.plan[a]] || b - a)[0]; const k = i ?? 1, old = f.plan[k]; f.plan[k] = x.d; f.planW = G.week; return `${DAYS[k]}요일 ${j(old, "을/를")} ${j(x.d, "으로/로")} 바꿨어요`;
 }

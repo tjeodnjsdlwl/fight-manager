@@ -285,7 +285,7 @@ const againP = (i, left) => left < 1 ? 0 : clamp(Math.round(15 + i.re * .6 + lef
 const earlyYes = f => clamp(Math.round((f.trust - 20) * 2.5 + (attr(f, "투지") - 10) * 3), 0, 100);
 function earlyBook(G, o, left) {
   const f = F(G, o.a), week = G.week + Math.max(2, Math.max(0, ...f.inj.map(i => i.weeks)) - left); if (earlyNo(G, f, week)) return false;
-  if (rnd(G) * 100 >= earlyYes(f)) { o.no = 1; f.trust = clamp(f.trust - 3, 0, 100); return false; } o.week = week; accept(G, o); return true;
+  if (rnd(G) * 100 >= earlyYes(f)) { o.no = 1; f.trust = clamp(f.trust - 3, 0, 100); return false; } o.week = week; if (o.org === 2) { o.week = evUp(week); o.far = evCity(o.week); } accept(G, o); return true;
 }
 const sameAt = (f, x) => f.inj.findIndex(i => i.weeks > 0 && i.part === x.part && i.side === x.side);
 /* 경기에서 몸에 남은 자국: { 이름: [몇 번, 마지막 주, 상대] } */
@@ -312,8 +312,8 @@ function purseOf(G, f, o, title) {
 /* 동네 선수: 실력이 좋을수록 점수도 높게 */
 function local(G) { const v = ri(G, 0, 45); return { sum: 325 + v, org: 0, elo: Math.round(950 + v * 2.4 + ri(G, -12, 12)) }; }
 /* 제안을 받아 둔 채 다쳤을 때: 경기 날을 다 나은 뒤로 미루고, 너무 오래 걸리면 제안이 사라진다. 낫기 전에 나가려면 앞당기기로만 */
-function fitOffers(G, f) { const n = Math.max(0, ...f.inj.map(i => i.weeks)); if (n) G.offers = G.offers.filter(o => { if (o.a !== f.id || o.week - G.week >= n) return true; if (n > 8 || o.tag === "2주 전 대타") return false; o.week = G.week + n; return true; }); }
-const busy = (G, id) => G.books.some(b => b.a === id || b.b === id);
+function fitOffers(G, f) { const n = Math.max(0, ...f.inj.map(i => i.weeks)); if (n) G.offers = G.offers.filter(o => { if (o.a !== f.id || o.week - G.week >= n) return true; if (n > 8 || o.tag === "2주 전 대타") return false; o.week = G.week + n; if (o.org === 2) { o.week = evUp(o.week); o.far = evCity(o.week); } return true; }); }
+const busy = (G, id) => G.books.some(b => b.a === id || b.b === id) || cardHeld(G, id);
 function makeOffers(G) {
   G.offers = G.offers.filter(o => { const b = F(G, o.b); return b && !b.retired && !b.mine && o.until >= G.week && !busy(G, o.a) && !busy(G, o.b); });
   mine(G).forEach(f => {
@@ -323,8 +323,8 @@ function makeOffers(G) {
     const org = f.org, champ = champIn(G, wcOf(f), org || 1), rk = rankOf(G, f), isC = isChamp(G, f);
     const pool = G.fs.filter(o => !o.mine && !o.retired && o.org === org && wcOf(o) === wcOf(f) && !o.inj.length && !busy(G, o.id) && G.week - o.last > 2 && koBan(G, o) < 4 && !isChamp(G, o) && !f.hist.slice(-2).some(h => h.id === o.id)).sort((a, b) => Math.abs(a.elo - f.elo) - Math.abs(b.elo - f.elo));
     const near = isC ? pool.sort((a, b) => b.elo - a.elo).slice(0, Math.max(2, 4 - Math.floor(defN(G, f) / 2))) : pool.slice(0, 9), out = [];
-    const add = (o, wk, x = {}) => { if (o && !out.some(q => q.b === o.id)) { const p = Math.round(purseOf(G, f, o, x.title) * (x.mul || 1) / 10) * 10; out.push({ a: f.id, b: o.id, week: G.week + Math.max(wk + wait, koBan(G, f)), show: p, win: p, until: G.week + 1, org, ...(org === 2 ? { far: ri(G, 0, CITY.length - 1) } : {}), ...x }); } };
-    if (!isC && org && rk <= 4 && f.streak > 0 && champ && !champ.mine && !busy(G, champ.id)) add(champ, ri(G, 7, 9), { title: true });
+    const add = (o, wk, x = {}) => { if (o && !out.some(q => q.b === o.id)) { const p = Math.round(purseOf(G, f, o, x.title) * (x.mul || 1) / 10) * 10, wk1 = G.week + Math.max(wk + wait, koBan(G, f)), week = org === 2 ? evUp(wk1) : wk1; out.push({ a: f.id, b: o.id, week, show: p, win: p, until: G.week + 1, org, ...(org === 2 ? { far: evCity(week) } : {}), ...x }); } };
+    const shot = hasShot(f); if (!isC && org && (shot || rk <= 4 && f.streak > 0) && champ && !champ.mine && !busy(G, champ.id)) add(champ, ri(G, 7, 9), { title: true, ...(shot ? { tag: "토너먼트 우승 도전권" } : {}) });
     /* 딱지는 진짜 실력 차로 붙인다. 실력 1 = 오버롤 7.5점 */
     const me = power(f), gap = new Map((isC ? near : near.concat(pool.slice(0, 18).filter(o => Math.abs(o.elo - f.elo) < 130))).map(o => [o, power(o) - me])), all = [...gap.keys()].sort((a, b) => gap.get(a) - gap.get(b)), up = all.filter(o => gap.get(o) >= .4 && gap.get(o) <= 2), dn = all.filter(o => gap.get(o) <= -.2 && gap.get(o) >= -1.8);
     const mid = o => Math.abs(gap.get(o)) < .4 ? { tag: "비슷한 상대", mul: 1.1 } : gap.get(o) > 0 ? { tag: "강한 상대", mul: 1.25 } : { tag: "해볼 만한 상대" };
@@ -333,8 +333,8 @@ function makeOffers(G) {
     const dare = G.fs.find(o => o.dare === f.id && !o.mine && !o.retired && o.org === org && wcOf(o) === wcOf(f) && !busy(G, o.id)); if (dare) add(dare, ri(G, 5, 8), { tag: "라이벌", mul: 1.3, title: isC });
     const hg = [...G.gyms].sort((a, b) => b.heat - a.heat)[0], hv = hg && hg.heat >= 30 && pool.filter(o => o.gym === hg.id && Math.abs(o.elo - f.elo) < 160)[0]; if (hv && rnd(G) < .5) add(hv, ri(G, 5, 8), { tag: "체육관 대결", mul: 1.25, title: isC });
     const riv = pool.find(o => o.rival || f.hist.some(h => h.id === o.id && h.r === "패")); if (riv && rnd(G) < .35) add(riv, ri(G, 5, 8), { tag: "라이벌", mul: 1.3, title: isC });
-    else if (!wait && !koBan(G, f) && rnd(G) < .28) add(pick(G, near), 2, { tag: "2주 전 대타", mul: 1.8, title: isC });
-    G.offers.push(...out);
+    else if (!wait && !koBan(G, f) && rnd(G) < .28 && !(org === 2 && G.week % 2)) add(pick(G, near), 2, { tag: "2주 전 대타", mul: 1.8, title: isC });
+    const sg = tnSigned(G, f); G.offers.push(...(sg ? out.filter(o => o.week < sg.w[0] - TN_DRAW) : out)); /* 토너먼트를 신청했으면 추첨 전에 끝나는 경기만 */
   });
 }
 function accept(G, o) {
@@ -355,10 +355,13 @@ function negotiate(G, f, share, talk) {
 /* AI 끼리의 대회 */
 /* 한 번 싸우면 석 달에서 여섯 달을 쉬고, 준비된 선수부터 비슷한 상대와 붙인다. 얼마 전에 만난 상대는 되도록 피한다 */
 const restOf = f => 13 + hash(f.id + "r" + f.last) * 14;
-function aiCard(G, org, n, skip = [], wc = 1, real = false) {
+function aiPairs(G, org, n, skip = [], wc = 1, real = false) {
   const p = G.fs.filter(f => !f.mine && !f.retired && f.org === org && wcOf(f) === wc && !f.inj.length && !busy(G, f.id) && G.week - f.last > 8 && !koBan(G, f) && !skip.includes(f.id) && !isChamp(G, f)).sort((a, b) => b.elo - a.elo), out = [];
   for (let i = 0; i < n && p.length > 1; i++) { const R = p.filter(f => G.week - f.last > restOf(f)), a = R.length ? pick(G, R) : real ? pick(G, p) : null; if (!a) break; p.splice(p.indexOf(a), 1); let bi = 0, bd = 1e9; p.forEach((x, k) => { const d = Math.abs(x.elo - a.elo) + rnd(G) * 70 + (R.includes(x) ? 0 : 45) + (a.hist.slice(-4).some(h => h.id === x.id) ? 260 : 0); if (d < bd) { bd = d; bi = k; } }); const b = p.splice(bi, 1)[0]; out.push([a, b]); }
-  return out.map(([a, b]) => { const R = (real ? autoFight : quickFight)(G, a, b, {}); record(G, a, b, R, {}); return { a, b, R }; });
+  return out;
+}
+function aiCard(G, org, n, skip = [], wc = 1, real = false) {
+  return aiPairs(G, org, n, skip, wc, real).map(([a, b]) => { const R = (real ? autoFight : quickFight)(G, a, b, {}); record(G, a, b, R, {}); return { a, b, R }; });
 }
 /* ── 지난 경기 ── f.hist 는 최근 경기(우리 선수 40, 다른 선수 9). 거기서 밀려난 경기는 f.past 에 짧은 글자로 31 경기까지 남는다.
    한 경기 = 주,상대 번호,상대 이름,결과와 방법과 타이틀전,기술,라운드 × 1000 + 초[,숫자]. 경기 사이는 ; */
@@ -401,17 +404,17 @@ function record(G, a, b, R, o) {
   const lose = R.win === 0 ? b : R.win === 1 ? a : null; if (lose && headKO(R)) lose.koW = G.week; { const w = lose === b ? a : b; if (lose && w.tm.includes("환골탈태") && !w.gr2 && lose.org && (isChamp(G, lose) || rankOf(G, lose) <= 5)) { w.gr2 = 1; w.hid["스타성"] = Math.min(20, w.hid["스타성"] + 8); if (w.mine) news(G, `${w.name}, 하룻밤 사이 스타가 됐습니다. 스타성 +8`, "성장", w.id); } }
   logFight(G, a, b, R, o);
   if (o.title && R.win >= 0) { const w = R.win === 0 ? a : b; if (!isChamp(G, w)) { beltOf(G, w.org)[wcOf(w)] = w.id; const bk = w.org === 2 ? "wbelts" : "belts"; w[bk] = [...new Set([...(w[bk] || []), wcOf(w)])]; w.elo = Math.max(w.elo, lose.elo + 15); if (caresFor(G, wcOf(w))) news(G, `${wcName(w)} 새 ${w.org === 2 ? "세계 " : ""}챔피언이 탄생했습니다. ${w.name}!${w[bk].length > 1 ? ` ${w[bk].length}체급을 정복했습니다!` : ""}`, "벨트", w.id); } }
-  if (ch) reignNote(G, ch, rg, a, b, R);
+  if (ch) reignNote(G, ch, rg, a, b, R); if (o.title) { delete a.tshot; delete b.tshot; }
   if (lose && !lose.mine && R.how !== "판정" && rnd(G) < .4) lose.inj = [makeInjury(G, lose, R.how === "서브미션" ? "어깨" : "머리", rnd(G) < .8 ? 0 : 1)];
 }
 /* 다친 AI 는 쉬기만 하면 나음 */
 function worldWeek(G) {
   G.fs.forEach(f => { if (!f.mine && f.inj.length) heal(G, f); });
-  for (let w = 0; w < WC.length; w++) { if ((G.week + w) % 3 === 0) aiCard(G, 2, 3, G.books.flatMap(b => [b.a, b.b]), w); const org = (G.week + w) % 2; if (G.books.some(b => b.week === G.week && b.org === org && wcOf(F(G, b.a)) === w)) continue; const c = aiCard(G, org, 3, [], w); if (org === 1 && c.length) { const h = c.find(x => x.R.how !== "판정"); if (h && rnd(G) < (caresFor(G, w) ? .8 : .05)) { const [x, l] = h.R.win === 0 ? [h.a, h.b] : [h.b, h.a]; news(G, `${WC[w].n}: ${j(x.name, "이/가")} ${j(l.name, "을/를")} ${h.R.round}라운드 ${j(h.R.how, "으로/로")} 꺾었습니다.`, "단신", x.id); } }
-  for (const org of [1, 2]) { const ch = champIn(G, w, org);
-  if ((G.week + w * 5 + org * 9) % 21 === 0 && ch && !ch.mine && !ch.retired && !ch.inj.length && !busy(G, ch.id)) { const c = rosterOf(G, w, org).find(f => f.id !== ch.id && !f.mine && !f.inj.length && !busy(G, f.id) && !ch.hist.slice(-2).some(h => h.id === f.id)); if (c) { const R = quickFight(G, ch, c, { title: true }); record(G, ch, c, R, { title: true }); if (isChamp(G, ch) && caresFor(G, w)) news(G, `${ch.name}, ${wcName(ch)} ${org === 2 ? "세계 " : ""}타이틀 방어 성공. 상대는 ${c.name}`, "벨트", ch.id); } } }
+  evRun(G); for (let w = 0; w < WC.length; w++) { const org = (G.week + w) % 2; if (G.books.some(b => b.week === G.week && b.org === org && wcOf(F(G, b.a)) === w)) continue; const c = aiCard(G, org, 3, [], w); if (org === 1 && c.length) { const h = c.find(x => x.R.how !== "판정"); if (h && rnd(G) < (caresFor(G, w) ? .8 : .05)) { const [x, l] = h.R.win === 0 ? [h.a, h.b] : [h.b, h.a]; news(G, `${WC[w].n}: ${j(x.name, "이/가")} ${j(l.name, "을/를")} ${h.R.round}라운드 ${j(h.R.how, "으로/로")} 꺾었습니다.`, "단신", x.id); } }
+  { const org = 1, ch = champIn(G, w, org); /* 세계 타이틀전은 번호 붙은 대회에서 (tourney.js) */
+  if ((G.week + w * 5 + org * 9) % 21 === 0 && ch && !ch.mine && !ch.retired && !ch.inj.length && !busy(G, ch.id)) { const P = rosterOf(G, w, org).filter(f => f.id !== ch.id && !f.mine && !f.inj.length && !busy(G, f.id)), c = P.find(hasShot) || P.find(f => !ch.hist.slice(-2).some(h => h.id === f.id)); if (c) { const R = quickFight(G, ch, c, { title: true }); record(G, ch, c, R, { title: true }); if (isChamp(G, ch) && caresFor(G, w)) news(G, `${ch.name}, ${wcName(ch)} ${org === 2 ? "세계 " : ""}타이틀 방어 성공. 상대는 ${c.name}`, "벨트", ch.id); } } }
   /* 단체 승격: 동네에서 잘하면 국내로 */
-  if (G.week % 4 === 0) { const a = G.fs.filter(f => !f.mine && !f.retired && f.org === 0 && wcOf(f) === w).sort((x, y) => y.elo - x.elo)[0], b = national(G, w).filter(f => !f.mine && !isChamp(G, f)).pop(); if (a && b && a.elo > b.elo - 60) { a.org = 1; a.elo = Math.max(a.elo, 1110); b.org = 0; b.elo = Math.min(b.elo, 1080); if (!a.gym) joinGym(G, a); } } }
+  if (G.week % 4 === 0) { const a = G.fs.filter(f => !f.mine && !f.retired && f.org === 0 && wcOf(f) === w && !busy(G, f.id)).sort((x, y) => y.elo - x.elo)[0], b = national(G, w).filter(f => !f.mine && !isChamp(G, f) && !busy(G, f.id)).pop(); if (a && b && a.elo > b.elo - 60) { a.org = 1; a.elo = Math.max(a.elo, 1110); b.org = 0; b.elo = Math.min(b.elo, 1080); if (!a.gym) joinGym(G, a); } } }
   mine(G).forEach(f => { if (f.org === 0 && !busy(G, f.id) && (f.w - f.l >= 3 && f.elo > 1060) && !G.ask.some(a => a.k === "promo" && a.f === f.id)) G.ask.push({ k: "promo", f: f.id }); });
 }
 function yearEnd(G) {
@@ -428,7 +431,7 @@ function yearEnd(G) {
   for (const org of [1, 2]) { const ch = champIn(G, w, org); if (!ch || ch.retired) { const n = rosterOf(G, w, org).find(f => !isChamp(G, f)); if (!n) continue; beltOf(G, org)[w] = n.id; if (caresFor(G, w)) news(G, `${WC[w].n} ${org === 2 ? "세계 " : ""}챔피언이 은퇴해 랭킹 1위 ${j(n.name, "이/가")} 벨트를 받았습니다.`, "벨트", n.id); } }
   const gone = G.fs.filter(f => !f.retired && f.org < 2 && wcOf(f) === w).length, add = Math.max(4, (w === 1 ? 52 : w > 2 ? 38 : 46) - gone, 11 - prospects(G, w).length); made += add;
   for (let i = 0; i < add; i++) G.fs.push(makeFighter(G, { sum: 325 + ri(G, 0, 40), age: ri(G, 18, 22), pot: rnd(G) < .15 ? ri(G, 16, 20) : ri(G, 6, 15), elo: 960 + ri(G, 0, 70), foreign: .2, wc: w }));
-  while (national(G, w).length < (w > 2 ? 17 : 20)) { const a = G.fs.filter(f => !f.mine && !f.retired && f.org === 0 && wcOf(f) === w).sort((x, y) => y.elo - x.elo)[0]; if (!a) break; a.org = 1; a.elo = Math.max(1110, a.elo); } }
+  while (national(G, w).length < (w > 2 ? 17 : 20)) { const a = G.fs.filter(f => !f.mine && !f.retired && f.org === 0 && wcOf(f) === w && !busy(G, f.id)).sort((x, y) => y.elo - x.elo)[0]; if (!a) break; a.org = 1; a.elo = Math.max(1110, a.elo); } }
   globeYear(G); worldFix(G); kidsYear(G); goalYear(G);
   /* 은퇴한 AI 는 기록에서 이름만 쓰므로 지움 */
   oldiesYear(G); const keep = new Set([...G.news.map(n => n.id), ...G.hall.map(h => h.f), ...G.oldies, ...(G.hurt || []).filter(h => h.ret || !h.end).map(h => h.f)]); G.fs = G.fs.filter(f => !f.retired || f.mine || keep.has(f.id));  G.offers = G.offers.filter(o => { const b = F(G, o.b); return b && !b.retired; });
@@ -445,7 +448,7 @@ function nextWeek(G) {
   if (G.over || todayFight(G) || G.ask.length) return false;
   staffFix(G); worldFix(G); mine(G).forEach(f => { replan(G, f); train(G, f); if (G.week % GROW_EVERY === 0) growUp(G, f); traitWeek(G, f); campWeek(G, f); heal(G, f); f.morale = clamp(f.morale + (62 + pupHeart(G) - f.morale) * .06, 0, 100); if (G.week - f.joined > 8 && f.trust < 90) f.trust += .12; });
   const m = weekly(G); let s = 0; for (const k in m) s += m[k]; if (G.loan > 0) G.loan = Math.max(0, G.loan - 25); G.money += s; G.income.push(Math.round(G.money)); if (G.income.length > 52) G.income.shift();
-  G.week++; if (dateOf(G.week).w === 1) yearEnd(G); worldWeek(G); if (G.week - G.mktW >= 8) freshStaff(G);
+  G.week++; if (dateOf(G.week).w === 1) yearEnd(G); worldWeek(G); tnWeek(G); evWeek(G); if (G.week - G.mktW >= 8) freshStaff(G);
   mine(G).forEach(f => { const r = rankOf(G, f) - (f.org === 2 ? 100 : 0); if (f.bestN === undefined || r < f.bestN) { f.bestN = r; f.best = rankStr(G, f); } if (f.left < 1 && !busy(G, f.id) && !G.ask.some(a => a.k === "deal" && a.f === f.id)) G.ask.push({ k: "deal", f: f.id }); });
   if (G.money < 0 && !G.ask.some(a => a.k === "broke")) { if (G.loaned) { G.over = true; news(G, "돈이 바닥났습니다. 체육관 문을 닫습니다.", "끝"); } else G.ask.push({ k: "broke" }); }
   makeOffers(G); buzzWeek(G); gymWeek(G); daysWeek(G); globeWeek(G); talksWeek(G); kidsWeek(G); extraWeek(G); goalWeek(G); bossWeek(G); foeWeek(G); jobWeek(G); return true;
@@ -455,8 +458,8 @@ function takeLoan(G) { G.loaned = true; G.loan = 1200; G.money += 1000; }
 /* 내 선수 경기 뒤 정산 */
 function settle(G, b, R) {
   const f = F(G, b.a), o = F(G, b.b), won_ = R.win === 0, before = rankOf(G, f), rows = [], inj = [], odds = winP(f, o);
-  const card = aiCard(G, b.org, 4, [f.id, o.id], wcOf(f), true), hot = gymOf(G, o), pre = proPre(G, f, o, b); record(G, f, o, R, b); goalFight(G, b, R); f.retreat = 0; G.books = G.books.filter(x => x !== b); const rem = remEnd(G, b, R, f, o);
-  const pay = b.show + (won_ ? b.win : 0), cut = Math.round(pay * f.share / 100); rows.push([`대전료 ${won(pay)} 중 체육관 몫 ${f.share}%`, cut]); if (b.miss) { const p = -Math.round(b.show * .2 * f.share / 100); rows.push(["계체 실패 벌금", p]); }
+  const card = b.org === 2 ? evCard(G) : aiCard(G, b.org, 4, [f.id, o.id], wcOf(f), true), ev = evMine(G, b, f, o, R), hot = gymOf(G, o), pre = proPre(G, f, o, b); record(G, f, o, R, b); goalFight(G, b, R); f.retreat = 0; G.books = G.books.filter(x => x !== b); const rem = remEnd(G, b, R, f, o);
+  const pay = Math.round((b.show + (won_ ? b.win : 0)) * (1 + BX(R.S[0], "purse") / 100)), cut = Math.round(pay * f.share / 100); rows.push([`대전료 ${won(pay)} 중 체육관 몫 ${f.share}%`, cut]); if (b.miss) { const p = -Math.round(b.show * .2 * f.share / 100); rows.push(["계체 실패 벌금", p]); }
   /* 대회 밤 상 3개 */
   const all = [{ a: f, b: o, R }, ...card], aw = [], bonus = [100, 500, 2000][b.org], W = x => x.R.win === 0 ? x.a : x.b;
   const kos = all.filter(x => x.R.how === "KO" || x.R.how === "TKO").sort((x, y) => y.R.wow - x.R.wow)[0], sub = all.filter(x => x.R.how === "서브미션").sort((x, y) => y.R.wow - x.R.wow)[0], best = [...all].sort((x, y) => y.R.war - x.R.war)[0];
@@ -464,8 +467,8 @@ function settle(G, b, R) {
   aw.forEach(([n, who]) => { if (who.includes(f)) { const c = Math.round(bonus * f.share / 100); rows.push([`${n} 보너스 ${won(bonus)} 중 ${f.share}%`, c]); f.pop = clamp(f.pop + 5, 0, 100); G.total.awards++; } });
   if (b.far > 0 && !b.paid) rows.push([`${CITY[b.far][0]} 원정 비용`, -TRIP[0][1]]);
   extraFight(G, b, R, rows); rows.forEach(r => G.money += r[1]);
-  G.total[won_ ? "w" : R.win < 0 ? "d" : "l"]++; f.left--; f.camp = false; f.fat = clamp(f.fat + 35, 0, 100); f.kg = +(f.kg + 2.5).toFixed(1);
-  f.morale = clamp(f.morale + (won_ ? 14 : R.win < 0 ? 0 : bossLv(G, "heart") ? -8.4 : -14), 0, 100); f.trust = clamp(f.trust + (won_ ? 6 : -2) + (R.towel ? 5 : 0), 0, 100); G.fame = clamp(G.fame + (won_ ? [1.2, 2.2, 3.5][b.org] + (b.title ? 8 * b.org : 0) : -.5), 0, 100);
+  G.total[won_ ? "w" : R.win < 0 ? "d" : "l"]++; if (!b.tn) f.left--; f.camp = false; f.fat = clamp(f.fat + (b.tn && won_ ? TN_FAT : 35), 0, 100); f.kg = +(f.kg + (b.tn && won_ ? .4 : 2.5)).toFixed(1);
+  f.morale = clamp(f.morale + (won_ ? 14 : R.win < 0 ? 0 : bossLv(G, "heart") ? -8.4 : -14), 0, 100); f.trust = clamp(f.trust + (won_ ? 6 : -2) + (R.towel ? 5 : 0), 0, 100); G.fame = clamp(G.fame + (won_ ? [1.2, 2.2, 3.5][b.org] * (b.tn && b.k < TN_BIG ? .35 : 1) + (b.title ? 8 * b.org : 0) : -.5), 0, 100);
   /* 부상 진단 */
   if (won_ && b.tag === "체육관 대결") { G.fame = clamp(G.fame + 1.5, 0, 100); rows.push(["체육관 대결 승리", 40]); G.money += 40; }
   if (b.brag && R.win === 1) f.morale = clamp(f.morale - 8, 0, 100); callEnd(G, b, R, f); koKeep(G, f, o, R); const nick = nickFight(G, b, R, f);
@@ -474,7 +477,7 @@ function settle(G, b, R) {
   /* 낫기 전에 나간 경기: 같은 곳을 또 다치면 처음부터 다시 쉰다 */
   const again = []; f.inj.forEach((i, n) => { if (i.weeks < 1 || rnd(G) * 100 >= againP(i, i.weeks)) return; const x = makeInjury(G, f, i.part, i.g, "다 낫기 전에 경기에 나가 또 다침", i.side); x.re = Math.min(90, x.re + 15); x.af = Math.min(90, x.af + 15); x.by = o.name; if (i.eye) x.eye = i.eye; f.inj[n] = x; again.push(x); f.trust = clamp(f.trust - 5, 0, 100); G.ask.push({ k: "care", f: f.id, i: n }); });
   const s = R.S[0], hit = (part, p, sev, why, side, g) => { p += (f.weak[part] || 0) / 100; if (again.some(i => i.part === part)) return; if (inj.length < 2 && !inj.some(i => i.part === part) && rnd(G) < p) { const r = rnd(G) + sev, x = makeInjury(G, f, part, g ?? (r < .8 ? 0 : r < 1.35 ? 1 : 2), why, side); /* 덜 나은 바로 그곳은 위의 확률로만 또 다친다. 경기 중에 뼈가 나간 것만 예외 */ if (g == null && sameAt(f, x) >= 0) return; inj.push(x); } };
-  const risk = (.6 + f.hid["부상 위험"] * .04) * hurtMul(f), koed = !won_ && (R.how === "KO" || R.how === "TKO");
+  const risk = (.6 + f.hid["부상 위험"] * .04) * hurtMul(f) * (1 - BX(R.S[0], "heal") / 100) * (b.tn && won_ ? TN_HURT : 1), koed = !won_ && (R.how === "KO" || R.how === "TKO");
   s.bone.forEach(x => hit(x.part, 9, 0, BONE_WHY[x.part], x.side, x.g)); const foe = foeHurt(G, f, o, R);
   if (s.head > 30 || koed) hit("머리", (koed ? .75 : (s.head - 30) / 160) * risk, koed ? .35 + refOf(R).hurt : 0); if (s.cut > 25) hit("눈가", s.cut / 90 * risk, s.cut / 160);
   if (s.leg > 30) hit("종아리", s.leg / 130 * risk, s.leg / 250, "", f.st === "사우스포" ? "오른" : "왼"); if (s.body > 30) hit("갈비", s.body / 170 * risk, s.body / 300);
@@ -487,7 +490,7 @@ function settle(G, b, R) {
   const grow = ["경기 운영", "침착함", "큰 경기"]; grow.forEach(k => f.at[k] = Math.min(20, f.at[k] + .22 * Math.min(1.2, growRate(G, f)))); o.know = Math.max(o.know, 85);
   if (R.win === 1 && f.hist.filter(h => h.id === o.id).length > 1) o.rival = true;
   const after = rankOf(G, f); news(G, `${f.name}, ${o.name}에게 ${R.win < 0 ? "무승부" : won_ ? `${R.round}라운드 ${R.how} 승` : `${R.round}라운드 ${R.how} 패`}${b.title && won_ ? ". 챔피언!" : ""}`, "경기", f.id);
-  b.up = oddsOf(odds, R.win).k; const bz = buzzFight(G, f, o, b, R, aw), ox = oddsFx(G, f, odds, R), rp = fightReport(G, f, o, R, b); rows.push(...bz.rows); f.reps = [rp, ...(f.reps || [])].slice(0, 5); makeOffers(G); bz.to = f.fol; return { rows, aw, foe, inj: again.concat(inj), before, after, card, bz, rp, ox, pre, nick, rem };
+  b.up = oddsOf(odds, R.win).k; const bz = buzzFight(G, f, o, b, R, aw), ox = oddsFx(G, f, odds, R), rp = fightReport(G, f, o, R, b); rows.push(...bz.rows); f.reps = [rp, ...(f.reps || [])].slice(0, 5); const tn = tnFight(G, b, R); makeOffers(G); bz.to = f.fol; return { rows, aw, foe, inj: again.concat(inj), before, after, card, bz, rp, ox, pre, nick, rem, tn, ev };
 }
 
 /* 스카우트: 아는 만큼 좁아지는 범위 */

@@ -44,4 +44,4 @@ ASKS.job = () => { const L = jobCards(); if (!L) return false; modal(`<h2>다른
 ASKS.wish = a => { modal(`<h2>관장의 바람을 이뤘어요</h2><p class="coach">관장: 약속을 지켜 주셨네요. 앞으로도 믿고 맡기겠습니다.</p>${kv("해낸 일", a.t)}${kv("지원금", `+${won(a.m)}`, "up")}${kv("명성", "+6", "up")}<div class="act"><button class="go" data-act="okask">좋아요</button></div>`); return true; };
 ACT.job = v => { const x = G.jobs[+v], g = G.gyms.find(g => g.id === x.g), over = G.over; modal(`<h2>${esc(j(g.n, "으로/로"))} 갈까요?</h2><p>${over ? "" : `${esc(j(G.gym, "을/를"))} 떠나면 돌아올 수 없어요. `}선수와 랭킹, 지난 기록, 감독이 배운 것은 그대로 이어져요.</p><div class="act"><button class="go" data-act="jobgo" data-v="${v}">감독을 맡는다</button><button data-act="jobno">다시 생각하기</button></div>`); };
 ACT.jobno = () => { if (G.over) gameOver(); else askNext(); };
-ACT.jobgo = v => { const x = G.jobs[+v]; G = faceFix(bossFix(koFix(staffFix(buzzFix(jobTake(G, x)))))); cur = null; tab = "home"; close(); done(false); toast("새 체육관에서 시작해요"); };
+ACT.jobgo = v => { const x = G.jobs[+v]; G = faceFix(tnInit(bossFix(koFix(staffFix(buzzFix(jobTake(G, x))))))); cur = null; tab = "home"; close(); done(false); toast("새 체육관에서 시작해요"); };
