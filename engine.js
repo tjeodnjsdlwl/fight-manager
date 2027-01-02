@@ -456,7 +456,7 @@ function nextWeek(G) {
   G.week++; if (dateOf(G.week).w === 1) yearEnd(G); worldWeek(G); tnWeek(G); evWeek(G); if (G.week - G.mktW >= 8) freshStaff(G);
   mine(G).forEach(f => { const r = rankOf(G, f) - (f.org === 2 ? 100 : 0); if (f.bestN === undefined || r < f.bestN) { f.bestN = r; f.best = rankStr(G, f); } if (f.left < 1 && !busy(G, f.id) && !G.ask.some(a => a.k === "deal" && a.f === f.id)) G.ask.push({ k: "deal", f: f.id }); });
   if (G.money < 0 && !G.ask.some(a => a.k === "broke")) { if (G.loaned) { G.over = true; news(G, "돈이 바닥났습니다. 체육관 문을 닫습니다.", "끝"); } else G.ask.push({ k: "broke" }); }
-  makeOffers(G); buzzWeek(G); gymWeek(G); daysWeek(G); globeWeek(G); talksWeek(G); kidsWeek(G); extraWeek(G); goalWeek(G); bossWeek(G); foeWeek(G); jobWeek(G); return true;
+  makeOffers(G); buzzWeek(G); gymWeek(G); daysWeek(G); globeWeek(G); talksWeek(G); kidsWeek(G); extraWeek(G); goalWeek(G); bossWeek(G); foeWeek(G); jobWeek(G); streetWeek(G); return true;
 }
 function takeLoan(G) { G.loaned = true; G.loan = 1200; G.money += 1000; }
 
@@ -492,7 +492,7 @@ function settle(G, b, R) {
   inj.forEach(i => { i.by = o.name; if (i.part === "눈가" && eye) i.eye = eye; const n = sameAt(f, i); if (n >= 0) { /* 같은 곳이 두 줄이 되지 않게 */ f.inj[n] = i; G.ask.push({ k: "care", f: f.id, i: n }); } else { f.inj.push(i); G.ask.push({ k: "care", f: f.id, i: f.inj.length - 1 }); } });
   /* 머리 충격은 기록으로 남아 다운 5번마다 맷집이 깎임 */
   const k5 = Math.floor(f.kd / 5); if (k5 > (f.k5 || 0)) { f.at["맷집"] = Math.max(1, f.at["맷집"] - (k5 - (f.k5 || 0))); f.k5 = k5; news(G, `${f.name}, 통산 다운 ${f.kd}번. 맷집이 1 줄었습니다.${k5 >= 2 ? " 의사가 은퇴를 권합니다." : ""}`, "부상", f.id); }
-  const grow = ["경기 운영", "침착함", "큰 경기"]; grow.forEach(k => f.at[k] = Math.min(20, f.at[k] + .22 * Math.min(1.2, growRate(G, f)))); o.know = Math.max(o.know, 85);
+  const grow = ["경기 운영", "침착함", "큰 경기"]; grow.forEach(k => f.at[k] = Math.min(20, f.at[k] + .22 * Math.min(1.2, growRate(G, f)))); o.know = Math.max(o.know, 85); if (o.cow === f.id) delete o.cow;
   if (R.win === 1 && f.hist.filter(h => h.id === o.id).length > 1) o.rival = true;
   const after = rankOf(G, f); news(G, `${f.name}, ${o.name}에게 ${R.win < 0 ? "무승부" : won_ ? `${R.round}라운드 ${R.how} 승` : `${R.round}라운드 ${R.how} 패`}${b.title && won_ ? ". 챔피언!" : ""}`, "경기", f.id);
   b.up = oddsOf(odds, R.win).k; const bz = buzzFight(G, f, o, b, R, aw), ox = oddsFx(G, f, odds, R), rp = fightReport(G, f, o, R, b); rows.push(...bz.rows); f.reps = [rp, ...(f.reps || [])].slice(0, 5); const tn = tnFight(G, b, R); makeOffers(G); bz.to = f.fol; return { rows, aw, foe, inj: again.concat(inj), before, after, card, bz, rp, ox, pre, nick, rem, tn, ev };

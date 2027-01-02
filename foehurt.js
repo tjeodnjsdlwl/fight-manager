@@ -46,8 +46,8 @@ function foePut(G, f, o, h, L, w, p) {
 }
 /* 경기 바로 뒤 */
 function foeHurt(G, f, o, R) {
-  o.inj = []; foeLog(G); const L = foeDiag(G, o, R), koed = R.win === 0 && headKO(R), ban = koed ? KO_BAN : 0; if (!L.length && !ban) return null; o.inj = L;
-  const W = Math.max(ban, ...L.map(i => i.weeks)), e = foePut(G, f, o, { how: R.how, tech: R.by, rd: R.round, win: R.win, ...(ban ? { ban } : {}) }, L, G.week, foeQuit(G, o, W, koed));
+  o.inj = []; foeLog(G); const L = R.yc ? ycDiag(G, o, R, 1) : foeDiag(G, o, R), koed = R.win === 0 && headKO(R), ban = koed ? KO_BAN : 0; if (!L.length && !ban) return null; o.inj = L;
+  const W = Math.max(ban, ...L.map(i => i.weeks)), e = foePut(G, f, o, { how: R.how, tech: R.by, rd: R.yc ? 0 : R.round, ...(R.yc ? { yc: 1 } : {}), win: R.win, ...(ban ? { ban } : {}) }, L, G.week, foeQuit(G, o, W, koed));
   if (W > e.wk) { [G.hurtT, G.hurtT.by[f.id]].forEach(t => t.wk += W - e.wk); e.wk = W; }
   if (L[0] && L[0].weeks >= 6) news(G, `${o.name}, ${f.name}전에서 ${L[0].name}. ${e.wk}주 진단입니다.`, "부상", o.id); return e;
 }

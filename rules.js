@@ -77,7 +77,7 @@ const FACE_P = { "코": 1.15, "치아": .9, "턱": .34, "눈": .26 }, FACE_X = {
 const DOC_SEE = { "눈": [0, 55, 100], "턱": [0, 0, 40], "코": [0, 0, 15], "치아": [0, 0, 5] }, DOC_SAY = { "눈": ["", "눈앞에 손가락을 펴 보이며 몇 개로 보이는지 묻습니다.", "눈꺼풀을 들어 보고는 바로 고개를 젓습니다."], "턱": ["", "", "턱을 잡고 입을 다물어 보라고 합니다."], "코": ["", "", "코를 만져 보며 숨이 쉬어지는지 묻습니다."], "치아": ["", "", "입을 벌려 빠진 이가 목에 걸리지 않았는지 봅니다."] };
 const faceAt = (s, part) => (s.face || []).find(x => x.part === part);
 function faceRisk(G, F, i, t, dmg, s) {
-  const v = 1 - i, b = F.S[v], B = nm(b), m = (FACE_X[baseT(t)] || 1) * clamp(dmg / 7, .6, 1.8) * (.5 + b.f.hid["부상 위험"] * .05) * (1 - BX(b, "heal") / 100) * (1 + BX(F.S[i], "bone") / 100), z = rnd(G) * 100; let q = z;
+  const v = 1 - i, b = F.S[v], B = nm(b), m = (FACE_X[baseT(t)] || 1) * clamp(dmg / 7, .6, 1.8) * (.5 + b.f.hid["부상 위험"] * .05) * (1 - BX(b, "heal") / 100) * (1 + BX(F.S[i], "bone") / 100) * ycX(F, "face"), z = rnd(G) * 100; let q = z;
   const part = Object.keys(FACE_P).find(k => (q -= FACE_P[k] * m) <= 0); if (!part || faceAt(b, part)) return false;
   const u = rnd(G), side = (TECH[t] ? armOf(F.S[i], t) : rnd(G) < .5 ? "왼" : "오른") === "왼" ? "오른" : "왼", g = part === "눈" ? u < .04 ? 2 : u < .2 ? 1 : 0 : part === "코" ? u < .1 ? 2 : 1 : part === "치아" ? u < .15 ? 2 : u < .75 ? 1 : 0 : u < .45 ? 2 : 1;
   (b.face = b.face || []).push({ part, side: part === "눈" ? side : "", g }); if (BX(F.S[i], "bone")) { b.sta = Math.max(0, b.sta - 8); b.head += 5; } const put = (txt, x = {}) => say(F, i, "step", txt, { big: true, face: { v, part, g }, tech: t, ...x }, s + .08);

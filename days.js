@@ -10,7 +10,7 @@ function oddsFx(G, f, p, R) { const x = oddsOf(p, R.win); if (x.k) f.pop = clamp
 /* 기세 0~100. 때리면 차고 맞으면 꺼진다. 쓰러지면 0. 100이면 쓰러뜨릴 확률 +15% */
 const moKO = s => 1 + (s.mo || 0) * .0015;
 function surge(F, i, up, kd) {
-  const a = F.S[i], b = F.S[1 - i], was = a.mo || 0; a.mo = Math.min(100, was + up); b.mo = kd ? 0 : Math.max(0, (b.mo || 0) - up * .75);
+  const a = F.S[i], b = F.S[1 - i], was = a.mo || 0; a.mo = Math.min(100, was + up); b.mo = kd ? 0 : Math.max(0, (b.mo || 0) - up * .75); if (F.cow && i === 0) b.mo = Math.min(b.mo, -YC.cow[1]);
   if (was < 100 && a.mo >= 100 && a.moR !== F.round) { a.moR = F.round; a.moSay = 1; }
 }
 const flowSay = (F, i, s) => { const a = F.S[i]; if (!a.moSay || F.over) return; a.moSay = 0; say(F, i, "step", `${nm(a)}, 기세가 꽉 찼습니다! 관중이 일어섭니다!`, { flow: 1 }, s + .05); };

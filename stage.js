@@ -90,7 +90,7 @@ class Stage {
   /* 누운 몸은 길어서, 철망 옆 바닥 싸움은 안쪽으로 당김. 철망에 기댄 동작(C.wall)은 몰린 선수의 등이 철망에 딱 닿게 옮긴다 */
   inside(dt) {
     const [a, b] = this.P, m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], q = this.pair, r = Math.hypot(...m); let to = [0, 0], T = 3.5;
-    if (q && q.C.wall) { const n = panelOf(m), rib = this.body[q.C.pin ? q.who : 1 - q.who].rib, k = CAGE_IN + LEAN - q.C.wall - .12 * (rib - 1) - (m[0] * n[0] + m[1] * n[1]); to = [n[0] * k, n[1] * k]; T = 7; } else if (q && !/^(c|w|break)/.test(q.n) && r > 2.7) { const k = 2.7 / r - 1; to = [m[0] * k, m[1] * k]; }
+    if (q && q.C.wall) { const n = panelOf(m), rib = this.body[q.C.pin ? q.who : 1 - q.who].rib, k = (this.cin || CAGE_IN) + LEAN - q.C.wall - .12 * (rib - 1) - (m[0] * n[0] + m[1] * n[1]); to = [n[0] * k, n[1] * k]; T = 7; } else if (q && !/^(c|w|break)/.test(q.n) && r > 2.7 - (this.cin ? CAGE_IN - this.cin : 0)) { const k = (2.7 - (this.cin ? CAGE_IN - this.cin : 0)) / r - 1; to = [m[0] * k, m[1] * k]; }
     /* 끌려가는 빠르기는 1.3m/초까지. 갑자기 미끄러지지 않는다 */
     const D = this.sh.map((v, i) => (to[i] - v) * Math.min(1, dt * T)), l = Math.hypot(...D), k = l > 1.3 * dt ? 1.3 * dt / l : 1; this.sh = this.sh.map((v, i) => v + D[i] * k);
   }
@@ -167,7 +167,7 @@ class Stage {
   }
   rnd() { this.dr = (this.dr * 16807) % 2147483647; return this.dr / 2147483647; }
   /* 바닥에 떨어지는 핏방울 (케이지 좌표) */
-  drip(p, r, w = .1) { const A = this.A, x = p[0] + (this.rnd() - .5) * w * 2, z = p[2] + (this.rnd() - .5) * w * 2; this.drops.push([A.m[0] + A.x[0] * x + A.z[0] * z, A.m[1] + A.x[1] * x + A.z[1] * z, r]); if (this.drops.length > 140) this.drops.shift(); }
+  drip(p, r, w = .1) { const A = this.A, x = p[0] + (this.rnd() - .5) * w * 2, z = p[2] + (this.rnd() - .5) * w * 2; this.drops.push(this.yc ? [x + this.yc.x, z, r, 1] : [A.m[0] + A.x[0] * x + A.z[0] * z, A.m[1] + A.x[1] * x + A.z[1] * z, r]); if (this.drops.length > 140) this.drops.shift(); }
   /* 치는 동안 몸을 얼마나 밀어 넣었나 (0~1) */
   into(c, t) { return t <= 0 ? 0 : t < c.h ? ease(t / c.h) : t < c.h + .04 ? 1 : 1 - ease(Math.min(1, (t - c.h - .04) / Math.max(.05, c.d - c.h - .04))); }
   /* 몸을 h 만큼 높인다. 뛰어올라 치는 무릎은 뜬 발도 같이 */
@@ -182,7 +182,7 @@ class Stage {
     let sh = 0, bx = (b0[0] - .085 + W[0] * k) * Q.leg /* 몸은 두 발 가운데보다 살짝 앞발 쪽에 */, bz = b0[2] + W[1] * k; if (p) { if (p.own && p.sup && !p.kf.includes(c)) { bx = p.sup[0] * Q.leg; bz = p.sup[2]; sh = p.x; } else if (!p.own) sh = f ? p.x + p.hx : p.x * .5; } else if (!flat && cl && cl.kind === "hit" && s.t >= cl.h) sh = (s.lgf || 0) * (1 - ease(clamp((s.t + t - cl.h - .1) / .24, 0, 1))) * (f ? 1 : .5);
     if (p) s.lgf = p.x + (p.own ? 0 : p.hx);
     const x = d * (-A.g / 2 - (Q.arm - 1) * (Q.arm < 1 ? 1.2 : .42) + bx + idle * (.045 * Math.sin(w) + .025 * Math.sin(w * 1.63 + 1)) + (f && s.fk ? s.fk.fx : 0) + sh), z = -d * (bz + idle * .025 * Math.sin(w * .71 + .7)) * m;
-    const q = [A.m[0] + A.x[0] * x + A.z[0] * z, A.m[1] + A.x[1] * x + A.z[1] * z]; if (q[0] * q[0] + q[1] * q[1] > 15) for (let k = 0; k < 2; k++) { const n = panelOf(q), v = q[0] * n[0] + q[1] * n[1] - CAGE_IN + .13; if (v > 0) { q[0] -= n[0] * v; q[1] -= n[1] * v; } } return q;
+    const q = [A.m[0] + A.x[0] * x + A.z[0] * z, A.m[1] + A.x[1] * x + A.z[1] * z]; if (q[0] * q[0] + q[1] * q[1] > (this.cin ? (this.cin - .395) ** 2 : 15)) for (let k = 0; k < 2; k++) { const n = panelOf(q), v = q[0] * n[0] + q[1] * n[1] - (this.cin || CAGE_IN) + .13; if (v > 0) { q[0] -= n[0] * v; q[1] -= n[1] * v; } } return q;
   }
   /* 발은 골반에서 다리가 편하게 닿는 데까지만 나간다. 몸이 따라오면 그만큼 더 나간다 */
   within(i, c, p, bk = .62, fr = .54, t = 0) { const J = this.F && this.F[i], A = this.A; if (!J || !A) return p; const d = i ? -1 : 1, w = [A.m[0] + A.x[0] * J.pel[0], A.m[1] + A.x[1] * J.pel[0]]; if (t) { /* t초 뒤 골반 */ const M = this.axis(t), N = this.axis(); for (const k of [0, 1]) w[k] += M.m[k] - N.m[k] - (M.x[k] * M.g - N.x[k] * N.g) / 2 * d; } const r = ((p[0] - w[0]) * A.x[0] + (p[1] - w[1]) * A.x[1]) * d, L = this.body[i].leg, k = clamp(r, -bk * L, fr * L) - r; return k ? [p[0] + A.x[0] * k * d, p[1] + A.x[1] * k * d] : p; }
@@ -376,7 +376,7 @@ class Stage {
   }
   draw(dt = 0) {
     const c = this.c, d = Math.min(devicePixelRatio || 1, 2), W = Math.round(c.clientWidth * d), H = Math.round(c.clientHeight * d); if (!W || !H) return; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-    const F = this.frame(), v = this.view(dt, W, H, F), S = v.Sf, fx = { look: this.look, cam: v.camF, S, gy: v.gf, bg: (c, W, H, cam, s, gy) => { const k = s / S; drawCage(c, W, H, (cam - v.camF) * S / v.S, v.S * k, gy - (v.gf - v.gy) * k, v.A, this.clock, this.drops, this.lean()); }, wound: this.cut.map((c, i) => ({ cut: c, head: this.hurt[i][0], body: this.hurt[i][1], eye: this.eye?.[i] })) };
+    const F = this.frame(), v = this.view(dt, W, H, F), S = v.Sf, fx = { look: this.look, cam: v.camF, S, gy: v.gf, bg: (c, W, H, cam, s, gy) => { const k = s / S; if (this.yc) return ycBg(this, c, W, H, (cam - v.camF) * S / v.S, v.S * k, gy - (v.gf - v.gy) * k, v.A); drawCage(c, W, H, (cam - v.camF) * S / v.S, v.S * k, gy - (v.gf - v.gy) * k, v.A, this.clock, this.drops, this.lean()); }, wound: this.cut.map((c, i) => ({ cut: c, head: this.hurt[i][0], body: this.hurt[i][1], eye: this.eye?.[i] })) };
     if (this.snapd && !this.xray) { const b = this.snapd, k = legOf(F[b.v], this.f[b.v], b.side), J = F[b.v], o = F[1 - b.v], n = o.lf[1] > o.rf[1] ? "l" : "r";
       /* 부딪치는 순간 찬 정강이가 상대 정강이 겉면에 닿게 몸을 그만큼 밀어 넣는다 */ if (b.t < .03) this.shinD = clamp((o[n + "k"][0] + o[n + "f"][0]) / 2 - J.d * .1 - (J[k + "k"][0] * .35 + J[k + "f"][0] * .65), -.24, .24); const w = b.t < 0 ? ease(clamp((b.t + .15) / .14, 0, 1)) : 1 - ease(clamp((b.t - .1) / .45, 0, 1));
       fx.brk = { v: b.v, k, t: b.t, dx: (this.shinD || 0) * w }; if (b.t >= 0) J.brk = k === "l" ? -1 : 1; }
@@ -420,7 +420,7 @@ class Replay {
   at(s) { if (!this.tr.length) return this.g.P; const P = this.raw(s); this.dash.forEach((L, i) => { for (const d of L) { if (d.b > s) break; if (d.e < s) continue; const p = d.f(P[i], d.o), w = ease(clamp((s - d.b) / .18, 0, 1)), to = d.h + (d.D - d.h) * ease(clamp((s - d.m) / (d.e - d.m), 0, 1)), k = (to - p) * w; P[i] = [P[i][0] + d.u[0] * k, P[i][1] + d.u[2] * k]; break; } }); return this.spread(P, s); }
   spread(P, s) {
     let w = 0; for (const r of this.room || []) { if (s <= r.a || s >= r.d) continue; const k = r.w * (s < r.b ? minJerk((s - r.a) / (r.b - r.a)) : s < r.c ? 1 : 1 - minJerk((s - r.c) / (r.d - r.c))); w = Math.max(w, k); } if (w < .001) return P;
-    const [a, b] = P, g = Math.hypot(b[0] - a[0], b[1] - a[1]) || .001, u = [(b[0] - a[0]) / g, (b[1] - a[1]) / g], /* 철망까지 남은 자리 */ left = (p, d) => { let m = 9; for (let k = 0; k < 8; k++) { const n = [Math.cos(k * Math.PI / 4), Math.sin(k * Math.PI / 4)], v = d[0] * n[0] + d[1] * n[1]; if (v > .05) m = Math.min(m, (CAGE_IN - .5 - p[0] * n[0] - p[1] * n[1] + .3 * (1 - clamp((v - .05) / .5, 0, 1))) / v); } return Math.max(0, m); };
+    const [a, b] = P, g = Math.hypot(b[0] - a[0], b[1] - a[1]) || .001, u = [(b[0] - a[0]) / g, (b[1] - a[1]) / g], /* 철망까지 남은 자리 */ left = (p, d) => { let m = 9; for (let k = 0; k < 8; k++) { const n = [Math.cos(k * Math.PI / 4), Math.sin(k * Math.PI / 4)], v = d[0] * n[0] + d[1] * n[1]; if (v > .05) m = Math.min(m, ((this.g.cin || CAGE_IN) - .5 - p[0] * n[0] - p[1] * n[1] + .3 * (1 - clamp((v - .05) / .5, 0, 1))) / v); } return Math.max(0, m); };
     const L = left(a, [-u[0], -u[1]]), R = left(b, u), soft = (x, m) => m * (1 - Math.exp(-x / Math.max(.001, m))), x = Math.min(w / 2, soft(w / 2, L * 2)), y = Math.min(w / 2, soft(w / 2, R * 2)), p = Math.min(L, x + (w / 2 - y)), q = Math.min(R, y + (w / 2 - x));
     return [[a[0] - u[0] * p, a[1] - u[1] * p], [b[0] + u[0] * q, b[1] + u[1] * q]];
   }

@@ -7,14 +7,14 @@ function clipShow(L, after) {
   RV = { L: L.map(clipPure), n: 0, el, after, spd: 0, pick: null, bt: 0, back: document.activeElement }; clipOpen();
 }
 const clipStop = () => { if (!RV) return; cancelAnimationFrame(RV.raf); RV.el.remove(); RV = null; };
-const clipFx = c => c.bone ? `${c.f[c.bone.v].name} 부상` : c.tap ? "탭을 받아 냈어요" : c.dmg ? `${c.area} 충격 +${c.dmg}` : c.end ? "경기를 끝냈어요" : "";
+const clipFx = c => c.bone ? `${c.f[c.bone.v].name} 부상` : c.tap ? "탭을 받아 냈어요" : c.dmg ? `${c.area} 충격 +${c.dmg}` : c.quit ? "항복을 받아 냈어요" : c.end ? c.yc != null ? "싸움을 끝냈어요" : "경기를 끝냈어요" : "";
 function clipOpen() {
   const c = RV.c = RV.L[RV.n], more = RV.n < RV.L.length - 1, w = c.f[c.who];
   RV.el.innerHTML = `<div class="rvt"><b>다시 보기</b><span>${RV_SPD[RV.spd][0]} 속도</span>${RV.L.length > 1 ? `<small>${RV.n + 1} / ${RV.L.length}</small>` : ""}</div><div class="rvw"><canvas aria-label="${esc(clipName(c))} 장면"></canvas>${hitHead()}</div>
   <div class="rvb"><div>${hitSeg()}<p class="big">${esc(clipName(c))}</p><p>${c.bone ? "" : esc(w.name)}${clipFx(c) ? `${c.bone ? "" : ", "}${esc(clipFx(c))}` : ""}</p>${hitCard(c)}</div>
   <div><input type="range" id="rvr" min="0" max="1000" value="0" aria-label="장면 시간"><div class="rvc">${seg("rvspd", RV_SPD.map(s => s[0]), RV.spd)}<button data-act="rvplay" id="rvp">멈춤</button><button class="go" data-act="rvnext">${more ? "다음 장면" : RV.after ? "건너뛰기" : "닫기"}</button></div></div><div class="hvr">${hitCredit(c)}</div></div>`;
   RV.wt = 0; RV.bt = 0; hitOpen(c); if (c.bone && !anatOk) anatLoad().then(() => { if (RV && RV.c === c && !RV.play && anatOk) clipSeek(RV.rp.s + RV.bt); });
-  RV.s = new Stage(RV.el.querySelector("canvas"), c.f[0], c.f[1]); { const k = RV.s.c; RV.s.zf = k.clientWidth < k.clientHeight * 1.2 ? 1.18 : 1; } RV.a = Math.max(c.s0 + .1, c.T - RV_PRE); RV.z = c.T + RV_POST; RV.play = !still; hitBar(); clipSeek(still ? c.T + (c.bone ? 1.6 : RV.hv ? HIT_STILL : 0) : RV.a); RV.el.querySelector(".go").focus({ preventScroll: true });
+  RV.s = new Stage(RV.el.querySelector("canvas"), c.f[0], c.f[1]); if (c.yc != null) ycDress(RV.s, c.yc); { const k = RV.s.c; RV.s.zf = k.clientWidth < k.clientHeight * 1.2 ? 1.18 : 1; } RV.a = Math.max(c.s0 + .1, c.T - RV_PRE); RV.z = c.T + RV_POST; RV.play = !still; hitBar(); clipSeek(still ? c.T + (c.bone ? 1.6 : RV.hv ? HIT_STILL : 0) : RV.a); RV.el.querySelector(".go").focus({ preventScroll: true });
   cancelAnimationFrame(RV.raf); let last = performance.now(); const go = t => { if (!RV) return; const dt = Math.min(.05, (t - last) / 1000); last = t; clipRun(dt); RV.raf = requestAnimationFrame(go); }; RV.raf = requestAnimationFrame(go);
 }
 /* 원하는 순간으로: 장면 처음부터 빠르게 다시 돌린다 */
@@ -22,7 +22,7 @@ function clipOpen() {
 const boneLen = () => RV.c.bone ? BONE_T : hitLen();
 function clipSeek(t) {
   const c = RV.c, s = RV.s; RV.bt = clamp(t - c.T, 0, boneLen()); t -= RV.bt; RV.sc = null; RV.real = anatOk; s.xray = RV.bt > 0 && RV.bt < boneLen() ? c.bone ? { ...c.bone, t: RV.bt, real: RV.real } : { hv: 1, t: RV.bt } : null; s.snapd = null; s.drops = []; s.fx = null; s.tired = c.snap.map(tiredOf); s.dmg = c.snap.map(h => h.leg / 110); s.cut = c.snap.map(h => (h.cut || 0) / 100); s.hurt = c.snap.map(h => [h.head / 100, h.body / 100]); s.eye = c.eye;
-  RV.rp = new Replay(s, c.acts, c.tr); RV.rp.s = c.s0; if (c.tr.length) s.place(RV.rp.at(c.s0), 0); if (c.g0) s.play(c.g0.n || GLOOP[c.g0.pos || 0], c.g0.top, {});
+  RV.rp = new Replay(s, c.acts, c.tr); RV.rp.s = c.s0; if (s.yc) { s.ycr = RV.rp; s.yc.m = s.yc.w = null; s.yc.x = 0; s.yc.cut = 1; } if (c.tr.length) s.place(RV.rp.at(c.s0), 0); if (c.g0) s.play(c.g0.n || GLOOP[c.g0.pos || 0], c.g0.top, {});
   while (RV.rp.s < t - .001) { const h = Math.min(t - RV.rp.s, t - RV.rp.s > 1.5 ? .034 : .017); RV.rp.step(h); s.frame(); } s.vw = null; clipBar(); RV.key = ""; hitDraw(1);
 }
 /* 다시 보기에서도 부딪친 순간부터 정강이가 꺾여 있다 */

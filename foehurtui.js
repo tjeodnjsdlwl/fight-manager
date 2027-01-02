@@ -1,6 +1,6 @@
 /* 상대 부상 보고서: 경기 결과, 「상대 부상」 화면, 선수 기록 창에서 같이 쓴다 */
 const foeStat = e => e.ret ? ["은퇴", "z"] : foeMark(e) ? ["평생 남는 손상", "r"] : foeLeft(G, e) > 0 ? [`${foeLeft(G, e)}주 남음`, "y"] : ["나아서 복귀", "g"];
-const foeEnd = e => `${e.rd ? `${e.rd}라운드 ` : ""}${e.how === "판정" ? "판정" : e.tech && e.tech !== e.how ? `${e.tech} ${e.how}` : e.how} ${e.win === 0 ? "승" : e.win === 1 ? "패" : "무"}`;
+const foeEnd = e => `${e.yc ? "야차룰 " : ""}${e.rd ? `${e.rd}라운드 ` : ""}${e.how === "판정" ? "판정" : e.tech && e.tech !== e.how ? `${e.tech} ${e.how}` : e.how} ${e.win === 0 ? "승" : e.win === 1 ? "패" : "무"}`;
 const foeStay = e => Math.round((1 - e.L.reduce((s, i) => s * (1 - (Object.keys(i.afx).length ? i.af : 0) / 100), 1)) * 100);
 /* 숫자 셋: 못 나오는 주, 평생 남는 손상, 은퇴. 결정이 나면 확률이 결과로 바뀐다 */
 function foeNums(e) {

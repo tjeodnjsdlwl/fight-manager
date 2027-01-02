@@ -45,7 +45,7 @@ const typeS = f => f.know < 40 && !f.mine ? "유형 모름" : typeOf(f);
 const signS = v => (v > 0 ? "+" : "") + v;
 /* 능력치 옆의 + 와 - 가 왜 붙었나. [이름, 수, 언제까지]. 아직 모르는 기질은 이름을 밝히지 않는다 */
 const modWhy = (f, k) => { const L = []; eachMod(f, (w, o, x) => { const v = o[k]; if (!v) return; const t = f.tm[x], see = t && seen(G, f, x), hid = ["아직 모르는 기질", v, f.mine ? `${Math.max(1, 12 - (G.week - f.joined))}주 더 지내면 드러나요` : "우리 선수가 되어 같이 지내야 알 수 있어요"], own = (n, s) => t && !see ? hid : [n, v, s]; L.push(
-  w === "기질" ? own(`기질 ${t}`, `${TRAITS[t] && TRAITS[t].t}. 타고난 기질이라 바뀌지 않아요`) : w === "함께" ? own(`기질 ${t}`, `우리와 ${Math.floor(f.wks / 52)}년 지냈어요. 1년마다 1씩, 5까지 올라요`) : w === "쉼" ? own(`기질 ${t}`, `${f.idle}주째 경기가 없어요. 경기가 잡히면 돌아와요`) : w === "유명" ? own(`기질 ${t}`, "유명해져서 훈련에 덜 집중해요. 인기가 50 아래로 내려가면 돌아와요")
+  w === "기질" ? own(`기질 ${t}`, `${TRAITS[t] && TRAITS[t].t}. ${t === YC_TRAIT ? "길거리에서 이기며 얻었어요" : "타고난 기질이라 바뀌지 않아요"}`) : w === "함께" ? own(`기질 ${t}`, `우리와 ${Math.floor(f.wks / 52)}년 지냈어요. 1년마다 1씩, 5까지 올라요`) : w === "쉼" ? own(`기질 ${t}`, `${f.idle}주째 경기가 없어요. 경기가 잡히면 돌아와요`) : w === "유명" ? own(`기질 ${t}`, "유명해져서 훈련에 덜 집중해요. 인기가 50 아래로 내려가면 돌아와요")
   : w === "부상" ? [`부상 ${injName(x)}`, v, `${x.weeks}주 뒤에 나으면 돌아와요`] : w === "꿈" ? ["꿈같은 한 해", v, `모든 능력치 +2. ${f.dream}주 남았어요`] : w === "관심" ? ["쏠린 관심", v, "SNS 도발을 받아친 뒤로 부담이 커요. 다음 경기가 끝나면 사라져요"] : w === "약" ? ["수상한 약", v, `${f.dope}주 뒤에 약효가 끝나요`] : ["은퇴했다 돌아온 몸", v, `쉬었던 탓에 모든 능력치 ${v}. 마지막 경기까지 그대로예요`]); }); return L; };
 let whyK = null, whyEl = null;
 const whyClose = () => { if (!whyEl) return; whyEl.remove(); whyEl = null; fcFocus(whyK); };

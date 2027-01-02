@@ -34,7 +34,7 @@ function snapRun(s, t) {
 function meleeSet() {
   P.snaps = P.E.filter(e => e.bone && e.bone.part === "정강이" && e.bone.g > 1);
   P.docs = P.E.filter(e => e.doc != null && e.mv === "doc").map(e => { const end = P.E.find(x => x.s > e.s && (x.docOk != null || x.mv === "docko")); return { i: e.doc, a: e.s + (e.docF ? .5 : .1), b: end ? end.s : e.s + 4.6, out: !!end && end.mv === "docko" }; });
-  P.mel = null; const f = me0(), o = op0(); if (!R.over) return; R.mel = meleeOn(G, B, f, o, R); if (!R.mel) return;
+  P.mel = null; const f = me0(), o = op0(); if (!R.over || R.yc) return; R.mel = meleeOn(G, B, f, o, R); if (!R.mel) return;
   const last = P.E[P.E.length - 1], at = Math.max(R.s, last ? last.s : 0) + 1.5, ko = R.how !== "판정", w = R.win === 1 ? 1 : 0, A = (s, who, c, x = {}) => R.acts.push({ s: at + s, who, c, ...x }), say = (s, txt) => P.E.push({ s: at + s, t: last ? last.t : 300, who: 1, mv: "melee", txt, big: true, snap: last.snap, pos: last.pos, ground: null });
   P.mel = at; if (ko) { A(1.7, w, "lean"); A(2.9, w, "cross", { miss: 1 }); A(4.1, w, "duck"); A(5, w, "hook", { miss: 1 }); } else { A(.9, 1, "cross", { miss: 1 }); A(.95, 0, "lean"); A(2, 0, "hook", { miss: 1 }); A(2.1, 1, "duck"); A(3.1, 1, "jab", { miss: 1 }); A(3.15, 0, "slipL"); A(4.2, 0, "cross", { miss: 1 }); A(4.25, 1, "lean"); }
   say(0, `${o.name} 쪽 코너가 케이지로 뛰어듭니다!`); say(1.1, "우리 코너도 가만있지 않습니다! 양쪽 팀이 뒤엉켰습니다! 난투입니다!"); say(3.9, "주먹이 오갑니다! 안전 요원들이 달려옵니다!"); say(MEL.T - 2, "겨우 떼어 놓습니다. 협회가 가만있지 않을 것 같습니다."); P.big.push(at, at + 3, at + 5.5, at + 7); P.len = at + MEL.T;

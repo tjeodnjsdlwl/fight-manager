@@ -15,7 +15,7 @@ function spare(G, a, C) {
 /* 머리에 주먹을 맞힌 뒤: 때린 손이 부러지는지 */
 function handRisk(G, F, i, t, q, s) {
   const a = F.S[i]; if (a.brk || !FISTS.includes(baseT(t))) return; const arm = armOf(a, t);
-  const p = .0016 * [0, .3, .5, 1, 1.8, 2.6][q] * (t === "잽" ? .35 : 1) * (.5 + a.f.hid["부상 위험"] * .05) * (.4 + a.s["펀치력"] * .055) * (1 + a.hands / 160) * (a.f.weak && a.f.weak["손"] ? 1.6 : 1);
+  const p = .0016 * [0, .3, .5, 1, 1.8, 2.6][q] * (t === "잽" ? .35 : 1) * (.5 + a.f.hid["부상 위험"] * .05) * (.4 + a.s["펀치력"] * .055) * (1 + a.hands / 160) * ycX(F, "hand") * (a.f.weak && a.f.weak["손"] ? 1.6 : 1);
   if (rnd(G) >= p) return; a.brk = arm; const A = nm(a);
   snapIt(F, i, "손", arm, rnd(G) < .7 ? 1 : 2, s, t, pick(G, [`${A}, ${arm}손을 털어 냅니다. 이마를 때린 손이 부러진 것 같습니다!`, `${A}의 ${arm}손이 이마에 걸렸습니다! 얼굴을 찡그립니다. 손이 부러졌습니다!`]), { brk: i });
 }

@@ -2,7 +2,8 @@
    0.25초마다 두 선수가 따로 판단한다: 어디로 움직일지, 때릴지, 막을지.
    할 일은 후보마다 점수(솜씨 × 거리 × 체력 × 작전 × 지금까지 통했는지)를 곱해 고르고, 맞았는지와 얼마나 세게 맞았는지는 따로 굴린다.
    서서 싸우기 → 붙잡기 → 바닥을 오가고, 확률을 이룬 줄은 사건에 그대로 남긴다. 화면 1초 = 경기 시계 2초 */
-const RS = 150, CLK = 2, TICK = .25, CAGE = 4.1; /* 라운드 화면 초, 시계 배속, 판단 간격, 몸이 갈 수 있는 반지름 m */
+const RS0 = 150, CLK = 2, TICK = .25, CAGE = 4.1; /* 라운드 화면 초, 시계 배속, 판단 간격, 몸이 갈 수 있는 반지름 m */
+let RS = RS0, RK = 1; /* 길거리 싸움은 시간제한이 없고 자리가 좁다: 싸움을 계산하는 동안에만 바뀐다 */
 const TECH = {
   /* 부위, 기본 적중률 %, 힘, 쓰는 손발, 동작, 동작 시작부터 맞을 때까지 초, 때리는 거리 m */
   "잽": { a: "머리", p: 34, d: 1.5, use: "손앞", c: "jab", h: .17, r: 1.06 },
@@ -100,7 +101,8 @@ function newFight(G, a, b, o = {}) {
   if (o.rep) scarPlan(G, S, o, a, b); if (!o.crew) o.crew = crewOf(G);
   if (o.cutPenalty) { S[0].s["맷집"] = Math.max(1, S[0].s["맷집"] - o.cutPenalty); S[0].s["체력"] = Math.max(1, S[0].s["체력"] - o.cutPenalty); }
   if (o.tn) tcLoad(G, S, o.tn);
-  return { S, crew: o.crew, round: 0, max: o.title ? 5 : 3, o, cards: [[], [], []], rep: o.rep, studied: o.studied, leaked: o.leaked, rl: [], keys: [], orders: [], ords: [], over: false, win: -1, how: "", by: "", war: 0, wow: 0, ground: null, x: 0 };
+  const R = { S, crew: o.crew, round: 0, max: o.title ? 5 : 3, o, cards: [[], [], []], rep: o.rep, studied: o.studied, leaked: o.leaked, rl: [], keys: [], orders: [], ords: [], over: false, win: -1, how: "", by: "", war: 0, wow: 0, ground: null, x: 0 };
+  if (o.yc != null) R.yc = ycNew(o.yc); else if (o.rep && a.mine && b.cow === a.id) ycCow(R); return R;
 }
 /* 상대 감독의 작전도 같은 작전판을 쓴다 */
 function autoTactic(S, i, diff) {
@@ -158,29 +160,30 @@ const tiredDef = s => Math.max(0, 70 - s.sta) * .22, tiredTd = s => Math.max(0, 
 /* 피를 흘리면 체력이 빨리 준다. 출혈 10 부터, 40 에서 20% */
 const cutBurn = s => 1 + clamp((s.cut - 10) / 150, 0, .2);
 const nm = s => s.f.name;
-const snapF = F => F.S.map(s => ({ mo: Math.round(s.mo || 0), gd: Math.round(gdOf(s)), sta: Math.max(0, Math.round(s.sta)), head: Math.min(100, Math.round(s.head)), body: Math.min(100, Math.round(s.body)), leg: Math.min(100, Math.round(s.leg)), cut: Math.min(100, Math.round(s.cut)), brk: s.brk, bone: s.bone.map(x => ({ ...x })), sw: s.sw.map(Math.round) }));
-const gapF = F => Math.hypot(F.p[1][0] - F.p[0][0], F.p[1][1] - F.p[0][1]), radF = q => Math.hypot(q[0], q[1]);
+const snapF = F => F.S.map(s => ({ mo: Math.max(0, Math.round(s.mo || 0)), gd: Math.round(gdOf(s)), sta: Math.max(0, Math.round(s.sta)), head: Math.min(100, Math.round(s.head)), body: Math.min(100, Math.round(s.body)), leg: Math.min(100, Math.round(s.leg)), cut: Math.min(100, Math.round(s.cut)), brk: s.brk, bone: s.bone.map(x => ({ ...x })), sw: s.sw.map(Math.round) }));
+const gapF = F => Math.hypot(F.p[1][0] - F.p[0][0], F.p[1][1] - F.p[0][1]), radF = q => Math.hypot(q[0], q[1]) * RK;
 /* 사건(글과 기록) / 동작(화면에서 움직일 것) */
-function say(F, who, mv, txt, x = {}, s = F.s) { F.E.push({ s, t: clamp(Math.round(s * CLK), 0, 300), who, mv, txt, snap: snapF(F), ground: F.g ? { top: F.g.top, pos: F.g.sit ? 4 : F.g.pos } : null, pos: [(F.p[0][0] + F.p[1][0]) / 2 / CAGE, (F.p[0][1] + F.p[1][1]) / 2 / CAGE], ...x }); }
+function say(F, who, mv, txt, x = {}, s = F.s) { F.E.push({ s, t: clamp(Math.round(s * CLK), 0, RS * CLK), who, mv, txt: F.yc ? ycTxt(F, txt) : txt, snap: snapF(F), ground: F.g ? { top: F.g.top, pos: F.g.sit ? 4 : F.g.pos } : null, pos: [(F.p[0][0] + F.p[1][0]) / 2 / CAGE, (F.p[0][1] + F.p[1][1]) / 2 / CAGE], ...x, ...(F.yc && x.L ? { L: ycRows(F, x.L) } : {}) }); }
 const act = (F, s, who, c, x) => { if (F.rec) F.acts.push({ s, who, c, ...x }); };
-function simRound(G, F) {
+function simRound(G, F) { return F.yc ? ycRun(G, F, () => roundRun(G, F)) : roundRun(G, F); }
+function roundRun(G, F) {
   const S = F.S; F.round++; F.E = []; F.acts = []; F.track = []; F.q = []; F.g = F.cl = null; F.s = 0; F.hold = 0; F.path = null; F.quiet = 0; F.wallSay = -20; F.p = [[-.95, 0], [.95, 0]]; F.v = [[0, 0], [0, 0]];
   S.forEach(s => { s.pts = 0; markRound(s); s.quick = F.round === 1 && s.f.tm.includes("후반지배") ? -2 : 0; s.cd = .8 + rnd(G) * 1.5; s.rock = -9; s.in = { k: "hold", until: 0 }; s.busy = 0; s.hi = s.lo = -9; s.reach = 1.2; s.slip = 0; s.go = false; }); F.nearT = 0; F.nearG = 9;
   /* 한 라운드에 쓰는 체력: 보통 17, 무한체력은 절반 아래 */
-  S.forEach(s => { const x = tacticFx(s.tac, s.s["작전 수행"]); let c = 12.4 * (1 - (s.s["체력"] - 11) * .045) * (1 - (s.f.chest - 101) * .008) * (1 + x.sta / 100); if (s.f.tm.includes("무한체력")) c *= .4; if (s.f.tm.includes("속전속결") && F.round >= 3) c *= 1.22; c *= 1 - BX(s, "gas") / 100; s.burn = c / RS; s.eff = c / 13; });
-  say(F, 0, "step", F.round === 1 ? "경기 시작. 두 선수가 가운데로 나옵니다." : `${F.round}라운드 시작.`);
+  S.forEach(s => { const x = tacticFx(s.tac, s.s["작전 수행"]); let c = 12.4 * (1 - (s.s["체력"] - 11) * .045) * (1 - (s.f.chest - 101) * .008) * (1 + x.sta / 100); if (s.f.tm.includes("무한체력")) c *= .4; if (s.f.tm.includes("속전속결") && F.round >= 3) c *= 1.22; c *= 1 - BX(s, "gas") / 100; s.burn = c / RS0; s.eff = c / 13; });
+  say(F, 0, "step", F.yc ? "말없이 서로 다가섭니다. 말릴 사람은 없습니다." : F.round === 1 ? "경기 시작. 두 선수가 가운데로 나옵니다." : `${F.round}라운드 시작.`);
   while (F.s < RS && !F.over) {
     F.s = Math.round((F.s + TICK) * 100) / 100; orderTick(G, F); lateTick(G, F); gasSay(G, F); S.forEach(s => gdRest(s, F.s, TICK)); S.forEach(s => s.sta = clamp(s.sta - s.burn * TICK * (s.calm > F.s ? s.calmK : cutBurn(s) * (1 + bodyBad(s) * HB.burn)), 0, 100));
     /* 예약한 타격을 시간 순서대로 처리 */
     F.q.sort((x, y) => x.s - y.s); while (F.q.length && F.q[0].s <= F.s && !F.over) { const q = F.q.shift(); if (q.ok()) q.run(q.s); }
     if (F.over || F.s >= RS) break;
     if (F.s < F.hold) { apart(F); if (F.rec) F.track.push([F.s, ...F.p[0], ...F.p[1]]); continue; }
-    if (docFace(G, F)) continue;
-    if (F.path) glideStep(F); if (!F.g && !F.cl && !F.path && !F.q.length && callDoctor(G, F)) continue;
+    if (F.yc ? ycTick(G, F) : docFace(G, F)) continue;
+    if (F.path) glideStep(F); if (!F.g && !F.cl && !F.path && !F.q.length && !F.yc && callDoctor(G, F)) continue;
     if (F.g) groundStep(G, F); else if (F.cl) clinchStep(G, F); else { nearStep(G, F); if (!F.path) move(G, F); standStep(G, F); }
     if (F.rec) F.track.push([F.s, ...F.p[0], ...F.p[1]]);
   }
-  const t = F.over ? clamp(Math.round(F.s * CLK), 1, 300) : 300; F.t = t;
+  const t = F.over ? clamp(Math.round(F.s * CLK), 1, RS * CLK) : 300; F.t = t;
   if (!F.over) {
     /* 심판 3명: 저마다 크게 보는 것이 다르다 */
     lateEnd(F); F.cards.forEach((c, n) => { const v = judgeSee(F, F.crew.j[n]), a = v[0] * (.88 + rnd(G) * .24) + rnd(G) * 3, b = v[1] * (.88 + rnd(G) * .24) + rnd(G) * 3, big = Math.abs(a - b) > 44 && Math.max(a, b) > Math.min(a, b) * 2.3; c.push(a >= b ? [10, big ? 8 : 9] : [big ? 8 : 9, 10]); });
@@ -219,9 +222,9 @@ function standStep(G, F) {
   const g = gapF(F), S = F.S, first = rnd(G) < .5 ? 0 : 1;
   for (const i of [first, 1 - first]) {
     const a = S[i], b = S[1 - i]; if (F.s < a.busy || F.s < a.rock - .8 || F.g || F.cl) continue; a.cd -= TICK * (F.s < b.rock ? 3 : 1); if (a.cd > 0) continue;
-    const x = tacticFx(a.tac, a.s["작전 수행"], a, b), rate = (.42 + a.s["공격성"] * .017 + a.s["경기 운영"] * .012 + a.s["콤비네이션"] * .008) * (1 + x.vol / 100) * (.55 + a.sta / 220) * (.8 + (a.s["순발력"] + a.quick) * .02) * (F.s < b.busy ? .35 : 1) * (a.rush ? 1.8 : 1) * (1 - gasOf(a) * GAS.rate); if (!a.go && (g > 2.3 || rnd(G) > rate * TICK * 1.2)) continue; a.go = false;
+    const x = tacticFx(a.tac, a.s["작전 수행"], a, b), rate = (.42 + a.s["공격성"] * .017 + a.s["경기 운영"] * .012 + a.s["콤비네이션"] * .008) * (1 + x.vol / 100) * (.55 + a.sta / 220) * (.8 + (a.s["순발력"] + a.quick) * .02) * (F.s < b.busy ? .35 : 1) * (a.rush ? 1.8 : 1) * (1 - gasOf(a) * GAS.rate); if (!a.go && (g > 2.3 || rnd(G) > rate * TICK * 1.2)) continue; a.go = false; if (F.yc && g < 1.6 && rnd(G) < ycFoulP(F, a, b)) { ycFoul(G, F, i); break; }
     const near = x.dist === 0, far = x.dist === 2, sp = a.sp && a.sp[0], W = [], hot = F.s < b.rock, last = F.S[1 - i], wd = woundAim(a, b); if (wd) woundSay(F, i, wd);
-    const no = t => a.use[baseT(t)] === 0, LH = leadS(a.f) + "손 훅", RH = HKS[LH], fv = a.base.fav, fit = t => { const T = TECH[t]; if (no(t)) return 0; return (T.use[0] === "발" ? 1 - legBad(a) * HB.kickU : 1) * (fv[T.use[0]] || 1) * (fv[t] || 1) * Math.exp((skillOf(a, t) - 10) * .1) * (wd ? woundFit(a, t, wd) : T.a === ["머리", "몸통", "다리", "머리"][x.aim] ? (x.aim === 1 || x.aim === 2 ? 2.3 : 1.15) : 1) * (t === "박치기" ? buttLike(a) * (near ? 1.7 : far ? .3 : 1) : 1) * (sp === t ? BAL.use[t] || 2.6 : 1) * Math.exp((a.mem[t] || 0) * (.04 + a.s["경기 운영"] * .008)) * (far && (t === "잽" || T.use[0] === "발") ? 1.5 : near && (t === LH || t === RH || t === "어퍼컷" || t === "보디 훅") ? 1.7 : 1) * (T.a !== "머리" && F.s - last.hi < 3 ? 1.5 : 1) * (scarOn(a, T.a) ? SCAR_USE : 1); };
+    const no = t => a.use[baseT(t)] === 0, LH = leadS(a.f) + "손 훅", RH = HKS[LH], fv = a.base.fav, fit = t => { const T = TECH[t]; if (no(t)) return 0; return (T.use[0] === "발" ? 1 - legBad(a) * HB.kickU : 1) * (fv[T.use[0]] || 1) * (fv[t] || 1) * Math.exp((skillOf(a, t) - 10) * .1) * (wd ? woundFit(a, t, wd) : T.a === ["머리", "몸통", "다리", "머리"][x.aim] ? (x.aim === 1 || x.aim === 2 ? 2.3 : 1.15) : 1) * (t === "박치기" ? buttLike(a) * ycX(F, "butt") * (near ? 1.7 : far ? .3 : 1) : 1) * (sp === t ? BAL.use[t] || 2.6 : 1) * Math.exp((a.mem[t] || 0) * (.04 + a.s["경기 운영"] * .008)) * (far && (t === "잽" || T.use[0] === "발") ? 1.5 : near && (t === LH || t === RH || t === "어퍼컷" || t === "보디 훅") ? 1.7 : 1) * (T.a !== "머리" && F.s - last.hi < 3 ? 1.5 : 1) * (scarOn(a, T.a) ? SCAR_USE : 1); };
     COMBO.forEach(([C0, w]) => { const C = hkC(a.f, C0); W.push([C, w * C.map(fit).reduce((p, q) => p * q, 1) ** (1 / C.length) * Math.exp((a.s["콤비네이션"] - 10) * .1 * (C.length - 1)) * (C.length > 2 && a.sta < 50 ? .5 : 1) * (hot && C.length > 2 ? 2.5 : 1)]); });
     if (sp && TECH[sp] && !["니킥"].includes(sp) && !no(sp)) { const w = ({ "백스핀 엘보": 8, "플라잉 니": 6, "하이킥": 9, "보디킥": 9 }[sp] || 7) * (wd && TECH[sp].a !== wd.a ? WND.off : 1); W.push([[sp], w * 1.6], [["잽", sp], w], [sp === RH ? [LH, sp] : ["잽", "스트레이트", sp], w * .7]); }
     const tdS = sp === "싱글렉" ? Math.max(a.s["테이크다운"], a.sp[1]) : a.s["테이크다운"], td = FEN.td * Math.exp((tdS - 10) * .12) * (near ? 1.4 : far ? .6 : 1) * (sp === "싱글렉" ? 1.35 : 1) * (["뒤에서 목조르기", "힐훅"].includes(sp) ? 1.8 : 1) * Math.exp((a.mem["태클"] || 0) * .1) * x.wr * (1 - legBad(a) * .5) * fv["태클"] * (no("태클") ? 0 : 1), nj = no("잽") ? 0 : 1;
@@ -294,10 +297,10 @@ function land(G, F, i, t, s, clip, o) {
   const a = F.S[i], b = F.S[1 - i], A = nm(a), B = nm(b), T = tOf(a.f, t), nt = o.nt || t, x = tacticFx(a.tac, a.s["작전 수행"]), hand = T.use[0] === "손", butt = T.use[0] === "몸", foot = !hand && !butt; let pw = butt ? (a.s["클린치 타격"] + a.s["힘"]) / 2 : o.clinch ? a.s["클린치 타격"] : hand ? a.s["펀치력"] : a.s["킥력"]; if (a.f.tm.includes("속전속결") && F.round === 1) pw += 3; if (a.sp && a.sp[0] === t) pw = Math.max(pw, (pw + a.sp[1] * 1.15) / 2);
   let z = rnd(G) + (pw - 10) * .008 + (o.counter ? .1 : 0) + (o.n ? .03 : 0) + (s < b.rock ? .06 : 0) + (T.d > 4 ? .02 : 0); const q = z > 1.0 ? 5 : z > .9 ? 4 : z > .52 ? 3 : z > .2 ? 2 : 1;
   const kg = 1 + ((a.wt ?? a.f.base) - (b.wt ?? b.f.base)) * .012, area = { "머리": "head", "몸통": "body", "다리": "leg" }[T.a], weak = b.f.weak && (T.a === "다리" ? b.f.weak["종아리"] || b.f.weak["무릎"] : T.a === "몸통" ? b.f.weak["갈비"] : b.f.weak["머리"] || b.f.weak["눈가"]);
-  let dmg = T.d * QUAL[q] * (.55 + pw * .045) * (.85 + rnd(G) * .3) * (o.mul || 1) * kg * (.72 + a.sta / 360) * (1 - gasOf(a) * GAS.dmg) * powBad(a, foot) / (.62 + b.s["맷집"] * .038); if (hand && !/엘보|팔꿈치/.test(t)) dmg *= fistFx(a.f); if (weak) dmg *= 1.2; dmg *= scarDmg(a, T.a) * woundDmg(a, b, T.a); if (T.a !== "다리") { dmg /= guardF(b, s, o); dmg *= 1 + gdLow(b) * GD.pow; if (q < 3) gdWear(G, F, 1 - i, i, T.d, .45, s); }
+  let dmg = T.d * QUAL[q] * (.55 + pw * .045) * (.85 + rnd(G) * .3) * (o.mul || 1) * kg * (.72 + a.sta / 360) * (1 - gasOf(a) * GAS.dmg) * powBad(a, foot) / (.62 + b.s["맷집"] * .038); if (hand && !/엘보|팔꿈치/.test(t)) dmg *= fistFx(a.f); dmg *= ycArm(F, a); if (weak) dmg *= 1.2; dmg *= scarDmg(a, T.a) * woundDmg(a, b, T.a); if (T.a !== "다리") { dmg /= guardF(b, s, o); dmg *= 1 + gdLow(b) * GD.pow; if (q < 3) gdWear(G, F, 1 - i, i, T.d, .45, s); }
   if (a.sp && a.sp[0] === t && BAL.dmg[t]) dmg *= BAL.dmg[t]; if (brokeOn(a, t) || foot && boneAt(a, "정강이")) dmg *= BRK_POW; dmg *= bxDmg(F, a, b, foot ? "kick" : "punch", T.a === "머리");
   b[area] += dmg * (T.a === "다리" ? .72 : T.a === "머리" ? .5 : .8); a.dealt += dmg; bxHit(a, b, dmg); a.land++; if (T.a === "다리") a.legL++; if (T.a === "몸통") a.bodyL++; a.pts += 1 + dmg * 1.35 + (t === "잽" && a.sp && a.sp[0] === "잽" ? 3.2 : 0); if (T.a === "몸통") b.sta -= dmg * (a.sp && a.sp[0] === "보디킥" ? .4 : .3); b.sta -= dmg * .06;
-  if (T.a === "머리" && dmg > (butt ? 2.6 : 4.2) && rnd(G) < (T.c === "celbow" || T.c === "spin" || butt ? .24 : .06) * scarCut(a) * woundCut(a, b)) bleed(F, 1 - i, dmg * 2.7, s); if (butt) buttSelf(G, F, i, dmg, s); if (T.a === "머리") { swell(F, 1 - i, armOf(a, t), dmg, s); handRisk(G, F, i, t, q, s); }
+  if (T.a === "머리" && dmg > (butt ? 2.6 : 4.2) && rnd(G) < (T.c === "celbow" || T.c === "spin" || butt ? .24 : .06 * (hand ? ycX(F, "cut") : 1)) * scarCut(a) * woundCut(a, b)) bleed(F, 1 - i, dmg * 2.7, s); if (butt) buttSelf(G, F, i, dmg, s); if (T.a === "머리") { swell(F, 1 - i, armOf(a, t), dmg, s); handRisk(G, F, i, t, q, s); }
   const D = Math.round(dmg * 10) / 10, base = { hit: true, tech: t, area: T.a, dmg: D, p: o.p, L: o.L }, R0 = { dmg: D, q }, lab = o.combo && o.combo.length > 1 ? o.combo.slice(0, o.n + 1).filter(t => TECH[t]).join(", ") : nt;
   const show = (r, m) => { act(F, s - hOf(T, clip), i, clip, { at: s, part: T.a, f: clamp(dmg / 6, .25, 1.4) }); if (r) act(F, s, 1 - i, r, m); };
   if (T.a !== "머리" && hitRisk(G, F, i, t, q, s)) { act(F, s - hOf(T, clip), i, clip, { at: s, part: T.a, f: clamp(dmg / 4, .5, 1.4) }); return { ...R0, stop: 1 }; }
@@ -327,7 +330,7 @@ function takedown(G, F, i, s, K, C) {
   if (pre) L.push([K.prev ? "주먹이 들어간 뒤라 못 봄" : "주먹으로 시선을 올림", K.prev ? 10 : 5]); if (wall) L.push([`상대가 케이지에 기댐 (케이지 활용 ${a.s["케이지 활용"]} 대 ${b.s["케이지 활용"]})`, clamp((F.cl ? -2 : -5) + (a.s["케이지 활용"] - b.s["케이지 활용"]) * .8, -13, 8)]); if (s < b.rock) L.push(["상대가 흔들리는 중", 14]);
   if (b.f.style === "올라운더") L.push(["상대가 올라운더라 읽기 어려움", -BAL.all[1]]); if (a.f.style === "올라운더" && BAL.all[3]) L.push(["올라운더의 섞어 쓰기", BAL.all[3]]); if (a.sp && BAL.td[a.sp[0]]) L.push([BAL.td[a.sp[0]] > 0 ? "특기를 노리는 태클" : "상대가 특기를 경계함", BAL.td[a.sp[0]]]); if (y.tda) L.push(["상대 작전", y.tda * (1 - gasOf(b) * .7)]); if (a.sta < 80) L.push(["내 체력이 떨어짐", -(80 - a.sta) * .2]); { const w = tiredTd(b); if (w >= 1) L.push(["상대가 지쳐서 못 버팀", w]); } gasL(L, b, GAS.td); tdBad(L, a, b); if ((b.seen["태클"] || 0) > 2) L.push(["태클을 여러 번 봐서 읽힘", -Math.min(6, b.seen["태클"])]);
   bxL(L, a, b, "td", "tdd"); const p = clamp(L.reduce((s, l) => s + l[1], 0), 4, 85), ok = rnd(G) * 100 < p; b.seen["태클"] = (b.seen["태클"] || 0) + 1; a.tdTry++; tally(a, "태클", ok); a.sta -= .9 * a.eff; b.sta -= .4; a.seq++; b.seq = (b.seq || 0) + 1; const base = { tech: "태클", p, L }, name = single ? "싱글렉" : "태클"; a.mem["태클"] = clamp((a.mem["태클"] || 0) + (ok ? 1 : -.8), -5, 4);
-  if (ok) { a.td++; a.pts += 3.5; surge(F, i, 7); if (K.o && K.o.cb) kbHit(a, K, C, C.length - 1); if (wall) { act(F, s - .5, i, "wShoot", { pair: 1 }); act(F, s + .5, i, "wTake", { pair: 1 }); fenceSit(F, i, s + 2.6); } else { act(F, s - .5, i, single ? "single" : "tackle", { pair: 1 }); toGround(F, i, 0, s + 1.6); } return say(F, i, "tackle", pre ? `${j(A, "이/가")} 주먹 뒤에 ${j(name, "을/를")} 숨겼습니다! ${j(B, "이/가")} 넘어집니다!` : pick(G, [`${A}의 ${name}! ${j(B, "을/를")} 넘어뜨립니다!`, `${j(A, "이/가")} 다리를 잡고 끝까지 밀어 넘어뜨립니다.`]), { ...base, hit: true }, s); }
+  if (ok) { a.td++; a.pts += 3.5; surge(F, i, 7); if (K.o && K.o.cb) kbHit(a, K, C, C.length - 1); if (wall) { act(F, s - .5, i, "wShoot", { pair: 1 }); act(F, s + .5, i, "wTake", { pair: 1 }); fenceSit(F, i, s + 2.6); } else { act(F, s - .5, i, single ? "single" : "tackle", { pair: 1 }); toGround(F, i, 0, s + 1.6); } return say(F, i, "tackle", pre ? `${j(A, "이/가")} 주먹 뒤에 ${j(name, "을/를")} 숨겼습니다! ${j(B, "이/가")} 넘어집니다!` : pick(G, [`${A}의 ${name}! ${j(B, "을/를")} 넘어뜨립니다!`, `${j(A, "이/가")} 다리를 잡고 끝까지 밀어 넘어뜨립니다.`]), { ...base, hit: true }, s), ycFall(G, F, i, s + .5); }
   /* 고개 숙인 틈에 길로틴 */
   const gs = b.sp && b.sp[0] === "길로틴" ? b.sp[1] : b.s["서브미션"], gp = b.sp && b.sp[0] === "길로틴" ? 24 : Math.max(0, (gs - 9) * .9); a.busy = b.busy = s + .9;
   /* 힐훅 외골수는 태클이 막히면 그대로 발목으로 */
@@ -386,6 +389,7 @@ const WALLT = { mine: .57, td: .7, lvl: 1.2, hit: 4.2, hold: .9, turn: 1.4, off:
 /* 철망에 기댄 채 한 번씩 주고받는다. 미는 쪽은 넘어뜨리기 · 자세 바꾸기 · 짧은 타격, 몰린 쪽은 자리 바꾸기 · 밀어내기 · 짧은 타격 */
 function wallStep(G, F) {
   const c = F.cl, s = F.s, P = c.who, p = F.S[P], q = F.S[1 - P]; c.n++;
+  if (F.yc && rnd(G) < .17) { c.next = s + 1.3 + rnd(G) * .8; return ycSlam(G, F, P, s, 1); }
   if (c.n > 5 && rnd(G) < .3) { const m = [(F.p[0][0] + F.p[1][0]) / 4, (F.p[0][1] + F.p[1][1]) / 4]; F.cl = null; act(F, s, P, "break", { pair: 1 }); glide(F, m, Math.atan2(F.p[1][1] - F.p[0][1], F.p[1][0] - F.p[0][0]), 1.7, 1.9); F.S.forEach(z => { z.busy = s + 1.7; z.cd = .6 + rnd(G); }); return say(F, P, "step", "움직임이 없자 심판이 두 선수를 떼어 가운데로 보냅니다.", {}, s); }
   const w = rnd(G) < clamp(WALLT.mine + (p.s["클린치 싸움"] - q.s["클린치 싸움"]) * .015 + (p.s["케이지 활용"] - q.s["케이지 활용"]) * .008 + (gasOf(q) - gasOf(p)) * .25 + (legBad(q) - legBad(p) + gripBad(q) - gripBad(p)) * .1, .3, .85) ? P : 1 - P, a = F.S[w], b = F.S[1 - w], A = nm(a), B = nm(b), x = tacticFx(a.tac, a.s["작전 수행"]);
   if (a.sp && a.sp[0] === "길로틴" && rnd(G) < (w === P ? .06 : .14)) { F.cl = null; return submit(G, F, w, "길로틴", a.sp[1], s, true); }
@@ -414,12 +418,12 @@ function wallTd(G, F, i, s) {
   const c = F.cl, a = F.S[i], b = F.S[1 - i], A = nm(a), B = nm(b), y = tacticFx(b.tac, b.s["작전 수행"]), sl = a.sp && a.sp[0] === "싱글렉", one = c.low === 2 || sl, sk = sl ? Math.max(a.s["테이크다운"], a.sp[1]) : a.s["테이크다운"], L = [["기본 성공률", WALLT.p0], [`테이크다운 ${sk} - 상대 방어 ${b.s["테이크다운 방어"]}`, (sk - b.s["테이크다운 방어"]) * WALLT.tdk], [`케이지 활용 ${a.s["케이지 활용"]} - 상대 ${b.s["케이지 활용"]}`, (a.s["케이지 활용"] - b.s["케이지 활용"]) * .9], ["힘 차이", (a.s["힘"] - b.s["힘"]) * .8]];
   hole(b, "태클", L); if (c.low) L.push(["이미 다리를 감고 있음", 5]); if (y.tda) L.push(["상대 작전", y.tda * .6 * (1 - gasOf(b) * .7)]); if (a.sta < 80) L.push(["내 체력이 떨어짐", -(80 - a.sta) * .15]); { const w = tiredTd(b); if (w >= 1) L.push(["상대가 지쳐서 못 버팀", w]); } if (a.sp && BAL.td[a.sp[0]]) L.push([BAL.td[a.sp[0]] > 0 ? "특기를 노리는 태클" : "상대가 특기를 경계함", BAL.td[a.sp[0]]]); gasL(L, b, GAS.td); tdBad(L, a, b, .8);
   bxL(L, a, b, "td", "tdd"); const p = clamp(L.reduce((u, l) => u + l[1], 0), 4, 80), ok = rnd(G) * 100 < p, base = { tech: "케이지 태클", p, L }; a.tdTry++; a.sta -= .7 * a.eff; b.sta -= .3;
-  if (ok) { a.td++; a.pts += 5; surge(F, i, 7); act(F, s, i, one ? "wTakeO" : "wTake", { pair: 1 }); fenceSit(F, i, s + 2.1); return say(F, i, "tackle", one ? `${j(A, "이/가")} 든 다리를 밀며 남은 발을 걷어 넘어뜨립니다!` : pick(G, [`${j(A, "이/가")} 두 다리를 당겨 ${j(B, "을/를")} 케이지 아래에 앉힙니다!`, `케이지에 기댄 ${B}, 다리가 뽑히며 주저앉습니다! ${A}의 태클 성공!`]), { ...base, hit: true }, s + .8); }
+  if (ok) { a.td++; a.pts += 5; surge(F, i, 7); act(F, s, i, one ? "wTakeO" : "wTake", { pair: 1 }); fenceSit(F, i, s + 2.1); return say(F, i, "tackle", one ? `${j(A, "이/가")} 든 다리를 밀며 남은 발을 걷어 넘어뜨립니다!` : pick(G, [`${j(A, "이/가")} 두 다리를 당겨 ${j(B, "을/를")} 케이지 아래에 앉힙니다!`, `케이지에 기댄 ${B}, 다리가 뽑히며 주저앉습니다! ${A}의 태클 성공!`]), { ...base, hit: true }, s + .8), ycFall(G, F, i, s + .9); }
   c.low = 1; act(F, s, i, "wTry", { pair: 1 }); c.next = s + 1.6 + rnd(G) * .7; say(F, i, "sprawl", pick(G, [`${j(A, "이/가")} 들어 올리지만 ${j(B, "이/가")} 다리를 벌리고 버팁니다.`, `${A}의 태클, 케이지에 기댄 ${j(B, "이/가")} 넘어가지 않습니다.`]), { ...base, miss: true }, s + .6);
 }
 function clinchStep(G, F) {
   const c = F.cl, push = F.S[c.who], held = F.S[1 - c.who]; push.ctrl += TICK * CLK * .5;
-  if (c.dr) { if (F.path) return; c.dr = 0; c.wall = true; c.n = 0; c.next = F.s + .9 + rnd(G) * .7; act(F, F.s - .04, c.who, "wSlam", { pair: 1 }); held.sta -= .2; return say(F, c.who, "step", c.far > 1.1 ? `${nm(held)}의 등이 케이지에 부딪힙니다.` : `${j(nm(push), "이/가")} ${j(nm(held), "을/를")} 케이지에 밀어붙입니다.`, { cl: 1 }); }
+  if (c.dr) { if (F.path) return; c.dr = 0; c.wall = true; c.n = 0; c.next = F.s + .9 + rnd(G) * .7; act(F, F.s - .04, c.who, "wSlam", { pair: 1 }); held.sta -= .2; if (F.yc) return ycSlam(G, F, c.who, F.s + .01); return say(F, c.who, "step", c.far > 1.1 ? `${nm(held)}의 등이 케이지에 부딪힙니다.` : `${j(nm(push), "이/가")} ${j(nm(held), "을/를")} 케이지에 밀어붙입니다.`, { cl: 1 }); }
   if (c.wall) { push.fen += TICK * CLK; held.sta -= WALLT.sq; push.sta -= WALLT.sp; if (F.s >= c.next) wallStep(G, F); return; }
   { const o = F.p[1 - c.who], m = F.p[c.who], d = gapF(F) || 1, k = .22 * TICK / d, u = [(o[0] - m[0]) * k, (o[1] - m[1]) * k]; for (const q of F.p) { q[0] += u[0]; q[1] += u[1]; } }
   if (F.s < c.next) return; const s = F.s; c.n++; const w = rnd(G) < .58 + (push.s["클린치 싸움"] - held.s["클린치 싸움"]) * .02 + (gasOf(held) - gasOf(push)) * .25 + (legBad(held) - legBad(push) + gripBad(held) - gripBad(push)) * .1 ? c.who : 1 - c.who, a = F.S[w], b = F.S[1 - w], A = nm(a), B = nm(b), z = rnd(G);
@@ -428,7 +432,7 @@ function clinchStep(G, F) {
   /* 철망 싸움에 능하고 힘이 센 쪽은 철망까지 밀고 간다 */
   const dv = clamp(FEN.drive + (a.s["케이지 활용"] - 10) * .016 + (a.s["힘"] - b.s["힘"]) * .012 + (a.base.fav["태클"] - .8) * .12, .06, .5); if (rnd(G) < dv) return driveTo(G, F, w, s);
   if (z < .1 + c.n * .03) { F.cl = null; act(F, s, w, "break", { pair: 1 }); mid(F, 1.25); a.cd = 1 + rnd(G); b.cd = 1 + rnd(G); a.busy = b.busy = s + .5; return say(F, w, "step", c.n > 6 ? "움직임이 없자 심판이 두 선수를 떼어 놓습니다." : pick(G, [`${j(A, "이/가")} 밀어내고 떨어집니다.`, "두 선수, 다시 거리를 벌립니다."]), {}, s); }
-  if (z < .3 && a.s["테이크다운"] > 6) { const L = [["기본 성공률", 30], [`테이크다운 ${a.s["테이크다운"]} - 상대 방어 ${b.s["테이크다운 방어"]}`, (a.s["테이크다운"] - b.s["테이크다운 방어"]) * 2.4], ["힘 차이", (a.s["힘"] - b.s["힘"]) * 1]], _ = (tiredTd(b) >= 1 && L.push(["상대가 지쳐서 못 버팀", tiredTd(b)]), gasL(L, b, GAS.td), tdBad(L, a, b, .8), bxL(L, a, b, "td", "tdd")), p = clamp(L.reduce((s, l) => s + l[1], 0), 4, 80), ok = rnd(G) * 100 < p; a.tdTry++; a.sta -= .7 * a.eff; if (ok) { a.td++; a.pts += 6; act(F, s, w, "trip", { pair: 1 }); toGround(F, w, rnd(G) < .3 ? 1 : 0, s + 1.8); return say(F, w, "tackle", `${j(A, "이/가")} 다리를 걸어 넘어뜨립니다!`, { tech: "다리 걸기", p, L, hit: true }, s + .5); } c.next = s + 1.3; act(F, s, w, "clinchPull", { pair: 1 }); return say(F, w, "step", `${A}의 다리 걸기, ${j(B, "이/가")} 버팁니다.`, { tech: "다리 걸기", p, L, miss: true }, s); }
+  if (z < .3 && a.s["테이크다운"] > 6) { const L = [["기본 성공률", 30], [`테이크다운 ${a.s["테이크다운"]} - 상대 방어 ${b.s["테이크다운 방어"]}`, (a.s["테이크다운"] - b.s["테이크다운 방어"]) * 2.4], ["힘 차이", (a.s["힘"] - b.s["힘"]) * 1]], _ = (tiredTd(b) >= 1 && L.push(["상대가 지쳐서 못 버팀", tiredTd(b)]), gasL(L, b, GAS.td), tdBad(L, a, b, .8), bxL(L, a, b, "td", "tdd")), p = clamp(L.reduce((s, l) => s + l[1], 0), 4, 80), ok = rnd(G) * 100 < p; a.tdTry++; a.sta -= .7 * a.eff; if (ok) { a.td++; a.pts += 6; act(F, s, w, "trip", { pair: 1 }); toGround(F, w, rnd(G) < .3 ? 1 : 0, s + 1.8); return say(F, w, "tackle", `${j(A, "이/가")} 다리를 걸어 넘어뜨립니다!`, { tech: "다리 걸기", p, L, hit: true }, s + .5), ycFall(G, F, w, s + .6); } c.next = s + 1.3; act(F, s, w, "clinchPull", { pair: 1 }); return say(F, w, "step", `${A}의 다리 걸기, ${j(B, "이/가")} 버팁니다.`, { tech: "다리 걸기", p, L, miss: true }, s); }
   clinchHits(G, F, w, s);
 }
 const SUBS = { "길로틴": "sGuil", "뒤에서 목조르기": "sRnc", "어깨 조르기": "sArmT", "암바": "sArmbar", "힐훅": "sHeel", "삼각 조르기": "sTri" }, GCLIP = ["gGuard", "gSide", "gMount", "gBack"];
@@ -447,8 +451,8 @@ function groundStep(G, F) {
   const hot = s < (g.hot || 0), late = !hot && g.warn /* 심판이 재촉했다: 위 선수가 서두른다 */; g.next = s + ((hot ? .75 : 1.9) + rnd(G) * (hot ? .4 : 1.4)) * (a.rush ? .6 : 1) * (late ? .72 : 1); g.idle++;
   /* 심판: 성과 없이 누르고만 있으면 한 번 재촉하고, 그래도 없으면 일으켜 세운다 */
   if (!hot) { const n = Math.min(a.lay || 0, 2), t = (s - g.good) * CLK;
-    if (t >= STAND[n]) { a.lay = (a.lay || 0) + 1; act(F, s, i, "up", { pair: 1 }); F.g = null; mid(F, 1.3); F.S.forEach(z => { z.busy = s + 1.3; z.cd = 1.5; }); return say(F, i, "up", [`${j(A, "이/가")} 누르기만 하고 성과가 없자, 심판이 두 선수를 일으켜 세웁니다.`, `${A}, 또 누르기만 합니다. 심판이 이번에는 더 빨리 일으켜 세웁니다!`, `심판이 더는 기다려 주지 않습니다. ${j(A, "을/를")} 곧바로 일으켜 세웁니다!`][n], { tech: "심판", stand: n + 1 }); }
-    if (!g.warn && t >= STAND[n] * .6) { g.warn = 1; if (!n) say(F, i, "hold", `심판이 ${A}에게 움직이라고 재촉합니다.`, { tech: "심판" }); } }
+    if (!F.yc && t >= STAND[n]) { a.lay = (a.lay || 0) + 1; act(F, s, i, "up", { pair: 1 }); F.g = null; mid(F, 1.3); F.S.forEach(z => { z.busy = s + 1.3; z.cd = 1.5; }); return say(F, i, "up", [`${j(A, "이/가")} 누르기만 하고 성과가 없자, 심판이 두 선수를 일으켜 세웁니다.`, `${A}, 또 누르기만 합니다. 심판이 이번에는 더 빨리 일으켜 세웁니다!`, `심판이 더는 기다려 주지 않습니다. ${j(A, "을/를")} 곧바로 일으켜 세웁니다!`][n], { tech: "심판", stand: n + 1 }); }
+    if (!F.yc && !g.warn && t >= STAND[n] * .6) { g.warn = 1; if (!n) say(F, i, "hold", `심판이 ${A}에게 움직이라고 재촉합니다.`, { tech: "심판" }); } }
   /* 아래 선수 차례: 일어나기, 뒤집기, 아래에서 조르기 */
   if (!hot && rnd(G) < (late ? .24 : .34)) {
     if ((g.pos === 0 || g.pos === 3) && gbuttGo(G, b, "bot")) return groundButt(G, F, 1 - i, s, 0);
@@ -479,7 +483,7 @@ function groundStep(G, F) {
   for (let k = 0; k < n; k++) {
     const at = s + .3 + k * .46, side = k % 2, clip = g.pos === 3 ? "gBackHit" : elbow ? "gElbow" : side ? "gPoundL" : "gPoundR"; a.thrown++; a.sta -= .16 * a.eff * comboCost(k); if (!elbow) a.hands++;
     if (rnd(G) * 100 > p) { act(F, at - .3, i, clip, { pair: 1, miss: 1, on: g.sit ? 4 : g.pos }); if (g.pos < 3) gdWear(G, F, 1 - i, i, 2.4, .6, at); continue; }
-    const dmg = (elbow ? 3.6 : 2.9) * (.5 + a.s["파운딩"] * .025 + a.s["힘"] * .025) * (.55 + rnd(G) * .95) * (1 + g.pos * .12) * (hot ? 1.25 : 1) * (a.brk && !elbow && (side ? "왼" : "오른") === a.brk ? BRK_POW : 1) * (elbow ? 1 : fistFx(a.f)) * bxDmg(F, a, b, "pound", 1) / (.62 + b.s["맷집"] * .038); hit++; swell(F, 1 - i, side ? "왼" : "오른", dmg * .7, at); sum += dmg; a.grL++; a.land++; b.head += dmg * .42; a.dealt += dmg; bxHit(a, b, dmg); a.pts += .4 + dmg * .7; if (dmg > 4.5 && faceRisk(G, F, i, elbow ? "팔꿈치" : name, dmg, at)) { act(F, at - .3, i, clip, { pair: 1, at, part: "머리", f: 1, on: g.sit ? 4 : g.pos }); return; } if (rnd(G) < (elbow ? .15 : .03)) bleed(F, 1 - i, dmg * 3.2, at); act(F, at - .3, i, clip, { pair: 1, at, part: "머리", f: clamp(dmg / 5, .3, 1.2), on: g.sit ? 4 : g.pos });
+    const dmg = (elbow ? 3.6 : 2.9) * (.5 + a.s["파운딩"] * .025 + a.s["힘"] * .025) * (.55 + rnd(G) * .95) * (1 + g.pos * .12) * (hot ? 1.25 : 1) * (a.brk && !elbow && (side ? "왼" : "오른") === a.brk ? BRK_POW : 1) * (elbow ? 1 : fistFx(a.f)) * ycArm(F, a) * bxDmg(F, a, b, "pound", 1) / (.62 + b.s["맷집"] * .038); hit++; swell(F, 1 - i, side ? "왼" : "오른", dmg * .7, at); sum += dmg; a.grL++; a.land++; b.head += dmg * .42; a.dealt += dmg; bxHit(a, b, dmg); a.pts += .4 + dmg * .7; if (dmg > 4.5 && faceRisk(G, F, i, elbow ? "팔꿈치" : name, dmg, at)) { act(F, at - .3, i, clip, { pair: 1, at, part: "머리", f: 1, on: g.sit ? 4 : g.pos }); return; } if (rnd(G) < (elbow ? .15 : .03 * ycX(F, "cut"))) bleed(F, 1 - i, dmg * 3.2, at); act(F, at - .3, i, clip, { pair: 1, at, part: "머리", f: clamp(dmg / 5, .3, 1.2), on: g.sit ? 4 : g.pos });
     const st = clamp((b.head - 50) * .18 + (dmg - 5) * 1.25 + (hot ? 4 : 0) - b.s["투지"] * .3, 0, 45) * moKO(a) * refOf(F).st * (1 + b.chin / 100); surge(F, i, dmg * .8);
     if (rnd(G) * 100 < st && !bxStand(F, 1 - i, at)) { act(F, at + .28, i, clip === "gBackHit" || elbow ? clip : "gPoundL", { pair: 1, at: at + .58, part: "머리", f: 1.2, on: g.sit ? 4 : g.pos }); F.s = Math.min(RS - .1, at + .7); act(F, F.s, i, "rise", {}); finish(F, i, "TKO", name); return say(F, i, "poundko", `${A}의 ${j(name, "이/가")} 쏟아집니다! ${j(B, "이/가")} 막지 못합니다! 심판이 말립니다!`, { hit: true, tech: name, area: "머리", dmg: Math.round(dmg * 10) / 10, p, L, big: true }, F.s); }
   }
