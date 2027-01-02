@@ -495,7 +495,7 @@ function settle(G, b, R) {
 
 /* 스카우트: 아는 만큼 좁아지는 범위 */
 function range(f, k) { const v = attr(f, k); if (f.know >= 95) return [v, v]; const w = Math.ceil((100 - f.know) / 100 * 11), lo = Math.round(v - w * hash(f.id + k)); return [clamp(lo, 1, 20), clamp(lo + w, 1, 20)]; }
-const potStar = f => clamp(Math.round((f.hid["잠재력"] + (hash("p" + f.id) - .5) * 7 * (f.mine ? .6 : 1.2)) / 4), 1, 5);
+const potStar = f => f.open ? clamp(Math.round(f.hid["잠재력"] / 4), 1, 5) : clamp(Math.round((f.hid["잠재력"] + (hash("p" + f.id) - .5) * 7 * (f.mine ? .6 : 1.2)) / 4), 1, 5);
 /* 오버롤: 능력치 전체와 특기를 합친 점수. 20점에서 100점 */
 const ovr = f => clamp(Math.round(45 + (power(f) - 10) * 7.5), 20, 100);
 /* 잘 모르는 선수는 폭으로 보인다 */
@@ -503,5 +503,5 @@ const ovrRange = f => { const o = ovr(f), w = f.mine || f.know >= 95 ? 0 : Math.
 const nowStar = f => clamp(Math.round((power(f) - 7) / 1.25), 1, 5);
 function watch(G, f) { if (G.money < 30 || f.know >= 90) return false; G.money -= 30; f.know = Math.min(90, f.know + 40); const b = G.books.find(b => b.b === f.id); if (b) scoutUp(G, b, 35); return true; }
 /* 같이 지내야 드러나는 특성 */
-const seen = (G, f, i) => f.mine || f.know >= 90 ? (i === "g" ? f.mine && G.week - f.joined >= 26 : i === 0 ? true : f.mine && G.week - f.joined >= 12) : false;
+const seen = (G, f, i) => f.open && f.mine ? true : f.mine || f.know >= 90 ? (i === "g" ? f.mine && G.week - f.joined >= 26 : i === 0 ? true : f.mine && G.week - f.joined >= 12) : false;
 const prospects = (G, w) => G.fs.filter(f => !f.mine && !f.retired && f.org === 0 && !f.gym && f.age <= 27 && (w === undefined || wcOf(f) === w) && !busy(G, f.id)).sort((a, b) => potStar(b) - potStar(a) || a.age - b.age).slice(0, 14).map(f => { if (bossLv(G, "eyes")) f.know = Math.max(f.know, 52); return f; });
